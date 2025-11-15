@@ -27,6 +27,7 @@ import { useSearchVars } from '@/stores/search'
 import PvSelect from 'primevue/select'
 import PvFluid from 'primevue/fluid'
 import PvDivider from 'primevue/divider'
+import PvButton from 'primevue/button'
 import CharacterSheet from '@/components/CharacterSheet.vue'
 import {
   DirectoryDataCommonFileIndexMomo,
@@ -48,6 +49,7 @@ import { AsyncTaskPool } from '@/tool/AsyncTaskPool'
 import { createDictionaryWithDefault } from '@/tool/Utils'
 import { getTranslation } from '@/tool/translate/MtDispatcher'
 import PvMessage from 'primevue/message'
+
 
 const selectType = ref('')
 const i18n = useI18n()
@@ -131,6 +133,8 @@ let dataMainI18nKeyToXxhash: I18nStoryInfoIdToXxhash = {} as I18nStoryInfoIdToXx
 const dataAllLoaded = ref(false)
 
 async function loadAllData() {
+  scenarioEntryRefs.value = []
+
   dataI18nStoryXxhashToL10n = DirectoryDataStoryI18nFileI18nStory.value
 
   dataEventI18nKeyToXxhash = DirectoryDataStoryI18nFileI18nEventIndex.value
@@ -657,6 +661,24 @@ watch(
     )
   }
 )
+
+const scenarioEntryRefs = ref<any[]>([])
+
+watch([selectType, selectEventName, selectMainChapter], () => {
+  scenarioEntryRefs.value = [];
+}, { flush: 'pre' });
+
+const bulkExportScripts = async () => {
+  const validRefs = scenarioEntryRefs.value.filter(el => el && typeof el.exportScript === 'function');
+  if (validRefs.length === 0) return
+  for (const entryComponent of validRefs) {
+    if (entryComponent && typeof entryComponent.exportScript === 'function') {
+      await entryComponent.exportScript()
+      // Wait for a bit to prevent the browser from blocking multiple downloads
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+  }
+}
 </script>
 
 <template>
@@ -774,7 +796,18 @@ watch(
     <!-- 显示结果 -->
     <div v-if="selectType === 'event'">
       <div v-loading="!dataSelectEventLoaded" :key="uiLang">
-        <h2>{{ $t('comp-search-scenario-result') }}</h2>
+        <h2>
+          {{ $t('comp-search-scenario-result') }}
+          <PvButton
+            v-if="dataSelectEventStory.get(selectEventName)?.length"
+            @click="bulkExportScripts"
+            severity="info"
+            size="small"
+            style="margin-left: 1rem"
+          >
+            {{ $t('comp-search-result-btn-export-all') }}
+          </PvButton>
+        </h2>
         <ScenarioSearchChapterMetadata
           :data="dataSelectEventMetadata.get(selectEventName)!"
           :data-mt="dataMt.eventMetadata.value"
@@ -782,6 +815,7 @@ watch(
         />
         <div :key="uiLang + '_' + selectEventName" class="search-event">
           <ScenarioSearchEntryEvent
+            :ref="(el) => { if (el) scenarioEntryRefs.push(el) }"
             :data_no="idx + 1"
             :data="entry"
             :data-mt="dataMt.eventStory.value[idx]"
@@ -812,7 +846,18 @@ watch(
     </div>
     <div v-else-if="selectType === 'main'">
       <div v-loading="!dataSelectMainCurrLoaded" :key="uiLang">
-        <h2>{{ $t('comp-search-scenario-select-result') }}</h2>
+        <h2>
+          {{ $t('comp-search-scenario-select-result') }}
+          <PvButton
+            v-if="dataSelectMainCurrStory.length > 0"
+            @click="bulkExportScripts"
+            severity="info"
+            size="small"
+            style="margin-left: 1rem"
+          >
+            {{ $t('comp-search-result-btn-export-all') }}
+          </PvButton>
+        </h2>
         <ScenarioSearchChapterMetadata
           :data="selectMainVolumeMetadata"
           :data-mt="dataMt.mainVolumeMetadata.value"
@@ -826,6 +871,7 @@ watch(
         />
         <div :key="uiLang + '_' + selectMainChapter">
           <ScenarioSearchEntryEvent
+            :ref="(el) => { if (el) scenarioEntryRefs.push(el) }"
             :data_no="idx + 1"
             :data="entry"
             :data-mt="dataMt.mainStory.value[idx]"
@@ -837,7 +883,18 @@ watch(
     </div>
     <div v-else-if="selectType !== ''">
       <div v-loading="!dataSelectMainCurrLoaded" :key="uiLang">
-        <h2>{{ $t('comp-search-scenario-select-result') }}</h2>
+        <h2>
+          {{ $t('comp-search-scenario-select-result') }}
+          <PvButton
+            v-if="dataSelectMainCurrStory.length > 0"
+            @click="bulkExportScripts"
+            severity="info"
+            size="small"
+            style="margin-left: 1rem"
+          >
+            {{ $t('comp-search-result-btn-export-all') }}
+          </PvButton>
+        </h2>
         <ScenarioSearchChapterMetadata
           :data="selectMainChapterMetadata"
           :data-mt="dataMt.mainChapterMetadata.value"
@@ -845,6 +902,7 @@ watch(
         />
         <div :key="uiLang + '_' + selectMainChapter">
           <ScenarioSearchEntryEvent
+            :ref="(el) => { if (el) scenarioEntryRefs.push(el) }"
             :data_no="idx + 1"
             :data="entry"
             :data-mt="dataMt.mainStory.value[idx]"
