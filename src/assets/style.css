@@ -3,30 +3,244 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Design tokens (minimal theme).
+ * Light is the default; dark is enabled by the `p-dark` class on <html>.
+ * Legacy names (--body-bg, --card-bg, ...) are kept so existing components keep working.
+ */
 :root {
-  --body-bg: var(--p-surface-50);
-  --body-text-color: var(--p-surface-900);
+  --header-h: 56px;
+  --content-max-w: 1200px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --font-sans: 'Noto Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --surface-page: #fafafa;
+  --surface-card: #ffffff;
+  --surface-muted: #f4f4f5;
+  --surface-hover: #eceef1;
+  --border-color: #e4e4e7;
+  --text-strong: #18181b;
+  --text-color: #3f3f46;
+  --text-muted: #71717a;
+  --link-color: var(--p-primary-600);
+  --focus-ring: 0 0 0 2px var(--surface-page), 0 0 0 4px var(--p-primary-500);
+
+  /* Semantic status & speaker accents (WCAG AA+ on card surface) */
+  --accent-green: #15803d;
+  --accent-blue: #0369a1;
+  --accent-red: #dc2626;
+  --accent-orange: #c2410c;
+  --accent-maroon: #9f1239;
+
+  /* Scenario dialogue ShowTextColor tokens */
+  --dialogue-text-default: #18181b;
+  --dialogue-text-green: #15803d;
+  --dialogue-text-blue: #0284c7;
+  --dialogue-text-red: #dc2626;
+  --dialogue-text-orange: #c2410c;
+  --dialogue-text-maroon: #991b1b;
+
+  /* Scenario special row surfaces */
+  --option-bg: #f1f5f9;
+  --option-text: #1e293b;
+  --option-accent: var(--p-primary-500);
+
+  --scenario-other-bg: #2c4563;
+  --scenario-other-text: #f8fafc;
+  --scenario-title-bg: #0c74dc;
+  --scenario-title-text: #ffffff;
+
+  /* Momotalk accents */
+  --mmt-banner-bg: #fdf2f4;
+  --mmt-banner-border: #f19eaa;
+  --mmt-banner-text: #9f1239;
+  --mmt-l2d-text: #be185d;
+  --mmt-sensei-bg: rgba(18, 138, 250, 0.06);
+
+  /* Audio player */
+  --audio-bg: #f4f4f5;
+  --audio-border: #d4d4d8;
+  --audio-text: #18181b;
+  --audio-track: #d4d4d8;
+  --audio-progress: var(--p-primary-500);
+
+  /* Legacy aliases */
+  --body-bg: var(--surface-page);
+  --body-text-color: var(--text-strong);
+  --card-bg: var(--surface-card);
   --card-border: 1px solid var(--border-color);
-  --card-bg: var(--p-surface-0);
-  --border-color: var(--p-surface-200);
-  --text-color: var(--p-surface-700);
-  --overlay-background: #ffffff;
+  --overlay-background: var(--surface-card);
+  color-scheme: light;
 }
 
-:root[class='p-dark'] {
-  --body-bg: var(--p-surface-950);
-  --body-text-color: var(--p-surface-50);
-  --card-border: 1px solid transparent;
-  --card-bg: var(--p-surface-900);
-  --border-color: rgba(255, 255, 255, 0.1);
-  --text-color: var(--p-surface-0);
-  --overlay-background: var(--p-surface-900);
+:root.p-dark {
+  --surface-page: #09090b;
+  --surface-card: #131316;
+  --surface-muted: #1b1b20;
+  --surface-hover: #24242b;
+  --border-color: #27272a;
+  --text-strong: #f4f4f5;
+  --text-color: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --link-color: var(--p-primary-400);
+
+  --accent-green: #4ade80;
+  --accent-blue: #60a5fa;
+  --accent-red: #f87171;
+  --accent-orange: #fb923c;
+  --accent-maroon: #fda4af;
+
+  /* Scenario dialogue ShowTextColor tokens (dark mode) */
+  --dialogue-text-default: #e4e4e7;
+  --dialogue-text-green: #4ade80;
+  --dialogue-text-blue: #60a5fa;
+  --dialogue-text-red: #f87171;
+  --dialogue-text-orange: #fb923c;
+  --dialogue-text-maroon: #fda4af;
+
+  /* Scenario special row surfaces (dark mode) */
+  --option-bg: #18202c;
+  --option-text: #e2e8f0;
+  --option-accent: var(--p-primary-400);
+
+  --scenario-other-bg: #172334;
+  --scenario-other-text: #e2e8f0;
+  --scenario-title-bg: #0c2b4a;
+  --scenario-title-text: #e0f2fe;
+
+  /* Momotalk accents (dark mode) */
+  --mmt-banner-bg: rgba(241, 158, 170, 0.12);
+  --mmt-banner-border: rgba(241, 158, 170, 0.35);
+  --mmt-banner-text: #fbcfe8;
+  --mmt-l2d-text: #f9a8d4;
+  --mmt-sensei-bg: rgba(56, 189, 248, 0.08);
+
+  /* Audio player (dark mode) */
+  --audio-bg: #1b1b20;
+  --audio-border: #303038;
+  --audio-text: #f4f4f5;
+  --audio-track: #34343e;
+  --audio-progress: var(--p-primary-400);
+
+  --color-ba-stu-striker: #fb7185;
+  --color-ba-stu-special: #60a5fa;
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--surface-page);
+  color: var(--text-color);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--text-strong);
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: var(--link-color);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--p-primary-500) 30%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .card {
-  background: var(--card-bg);
-  border: var(--card-border);
-  padding: 2rem;
-  border-radius: 10px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-color);
+  padding: 1.5rem;
+  border-radius: var(--radius-lg);
   margin-bottom: 1rem;
+}
+
+/* PrimeVue Aura refinements for minimal light/dark clarity */
+.p-select-overlay {
+  max-width: calc(100vw - 2rem);
+}
+.p-select-option {
+  white-space: normal;
+  word-break: break-word;
+}
+
+.p-selectbutton .p-togglebutton {
+  font-size: 0.875rem;
+}
+.p-selectbutton .p-togglebutton-checked {
+  --p-togglebutton-content-checked-background: color-mix(
+    in srgb,
+    var(--p-primary-500) 14%,
+    var(--surface-card)
+  );
+  --p-togglebutton-checked-color: var(--p-primary-600);
+}
+:root.p-dark .p-selectbutton .p-togglebutton-checked {
+  --p-togglebutton-content-checked-background: color-mix(
+    in srgb,
+    var(--p-primary-500) 22%,
+    var(--surface-card)
+  );
+  --p-togglebutton-checked-color: var(--p-primary-300);
+}
+
+.p-datatable {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.p-datatable-thead > tr > th {
+  background: var(--surface-muted) !important;
+  color: var(--text-muted) !important;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.p-accordionpanel {
+  border-color: var(--border-color) !important;
+}
+
+/* Route transition */
+.route-enter-active,
+.route-leave-active {
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+.route-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+.route-leave-to {
+  opacity: 0;
 }

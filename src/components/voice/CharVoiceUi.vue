@@ -233,42 +233,45 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="isLoading">
-    <h2>Loading...</h2>
+  <div v-if="isLoading" class="loading-inline">
+    <span class="pi pi-spin pi-spinner" /> Loading...
   </div>
   <div v-if="!isLoading">
     <CharacterSheet :is-mmt="false" :char-id="charId" />
     <div class="char-voice-ui-div">
       <PvDivider />
-      <KeepAlive>
-        <PvTabs
-          :value="setting.char_voice_data_source"
-          style="border: 1px var(--pv-tabs-tablist-border-color) solid"
-        >
-          <PvTabList>
-            <PvTab value="nexon">{{ i18n.t('char-voice-ui-select-source-nexon') }}</PvTab>
-            <PvTab value="schaledb">{{ i18n.t('char-voice-ui-select-source-schaledb') }}</PvTab>
-          </PvTabList>
-          <PvTabPanels>
-            <PvTabPanel value="nexon">
-              <component
-                :is="CharVoiceNexonUi"
-                :dataVoice="dataVoiceNexon"
-                :dataVoiceMt="dataMtVoiceNexon"
-              />
-            </PvTabPanel>
-            <PvTabPanel value="schaledb">
-              <component
-                :is="CharVoiceSchaleDbUi"
-                :dataVoice="dataVoiceSdb"
-                :dataVoiceMt="dataMtVoiceSdb"
-              />
-            </PvTabPanel>
-          </PvTabPanels>
-        </PvTabs>
-      </KeepAlive>
+      <div class="surface voice-tabs-shell">
+        <KeepAlive>
+          <PvTabs v-model:value="setting.char_voice_data_source">
+            <PvTabList>
+              <PvTab value="nexon">{{ i18n.t('char-voice-ui-select-source-nexon') }}</PvTab>
+              <PvTab value="schaledb">{{ i18n.t('char-voice-ui-select-source-schaledb') }}</PvTab>
+            </PvTabList>
+            <PvTabPanels>
+              <PvTabPanel value="nexon">
+                <component
+                  :is="CharVoiceNexonUi"
+                  :dataVoice="dataVoiceNexon"
+                  :dataVoiceMt="dataMtVoiceNexon"
+                />
+              </PvTabPanel>
+              <PvTabPanel value="schaledb">
+                <component
+                  :is="CharVoiceSchaleDbUi"
+                  :dataVoice="dataVoiceSdb"
+                  :dataVoiceMt="dataMtVoiceSdb"
+                />
+              </PvTabPanel>
+            </PvTabPanels>
+          </PvTabs>
+        </KeepAlive>
+      </div>
     </div>
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.voice-tabs-shell {
+  overflow: hidden;
+}
+</style>

@@ -2,12 +2,10 @@
 import { inject, type PropType, ref } from 'vue'
 import type { NexonL10nData } from '@/types/OutsourcedData'
 
-import PvFluid from 'primevue/fluid'
-import PvButton from 'primevue/button'
 import NexonI18nDataOutput from '@/components/genetic/NexonI18nDataOutput.vue'
 import { symbolForMtProgressBool } from '@/tool/translate/MtUtils'
 
-const props = defineProps({
+defineProps({
   prevId: {
     type: Object as PropType<Number | null>,
     required: true
@@ -42,151 +40,147 @@ const isMtInProgress = inject(symbolForMtProgressBool) ?? ref(false)
 </script>
 
 <template>
-  <div style="margin-top: 1em; margin-bottom: 1em; text-align: center">
-    <!-- 故事名称 -->
-    <PvFluid class="pv-fluid" v-if="infoPos === 'top'">
-      <div style="width: calc(50%)">
-        <template v-if="prevName">
-          <p>
-            <b>{{ prevPosString }}</b>
-          </p>
-          <div class="div-for-ul">
-            <ul>
-              <NexonI18nDataOutput :data="prevName" html-element-name="li" />
-            </ul>
+  <nav class="related-nav" aria-label="Story navigation">
+    <!-- Prev -->
+    <div v-if="String(prevId) === 'null' || isMtInProgress" class="nav-card surface nav-disabled">
+      <div class="nav-head">
+        <span class="pi pi-chevron-left nav-chevron" />
+        <div>
+          <div class="nav-kicker">
+            {{ $t('comp-scenario-related-btn-prev') }}
+            <span v-if="String(prevId) !== 'null'">({{ prevId }})</span>
+            <span v-else>(—)</span>
           </div>
-        </template>
+          <div v-if="prevPosString && infoPos !== 'none'" class="nav-pos">{{ prevPosString }}</div>
+        </div>
       </div>
-      <div class="pv-fluid-spacing"></div>
-      <div style="width: calc(50%)">
-        <template v-if="nextName">
-          <p>
-            <b>{{ nextPosString }}</b>
-          </p>
-          <div class="div-for-ul">
-            <ul>
-              <NexonI18nDataOutput :data="nextName" html-element-name="li" />
-            </ul>
+      <ul v-if="prevName && infoPos !== 'none'" class="nav-titles">
+        <NexonI18nDataOutput :data="prevName" html-element-name="li" />
+      </ul>
+    </div>
+    <RouterLink v-else :to="`/scenario/${prevId}`" class="nav-card surface nav-link">
+      <div class="nav-head">
+        <span class="pi pi-chevron-left nav-chevron" />
+        <div>
+          <div class="nav-kicker">
+            {{ $t('comp-scenario-related-btn-prev') }} ({{ prevId }})
           </div>
-        </template>
+          <div v-if="prevPosString && infoPos !== 'none'" class="nav-pos">{{ prevPosString }}</div>
+        </div>
       </div>
-    </PvFluid>
+      <ul v-if="prevName && infoPos !== 'none'" class="nav-titles">
+        <NexonI18nDataOutput :data="prevName" html-element-name="li" />
+      </ul>
+    </RouterLink>
 
-    <!-- 上下页按钮  -->
-    <PvFluid>
-      <template v-if="String(prevId) === 'null' || isMtInProgress">
-        <PvButton style="width: calc(50% - 4px); text-align: center; margin-right: 4px" disabled>
-          <template v-if="String(prevId) === 'null'">
-            <i class="pi pi-chevron-left" style="font-size: 2em"></i>
-            <span
-              ><b>{{ $t('comp-scenario-related-btn-prev') }} (null)</b></span
-            >
-          </template>
-          <template v-else-if="String(prevId) !== 'null' && isMtInProgress">
-            <i class="pi pi-chevron-left" style="font-size: 2em"></i>
-            <span
-              ><b>{{ $t('comp-scenario-related-btn-prev') }} ({{ prevId }})</b></span
-            >
-          </template>
-        </PvButton>
-      </template>
-      <template v-else>
-        <PvButton
-          style="width: calc(50% - 4px); text-align: center; margin-right: 4px"
-          as="RouterLink"
-          :to="`/scenario/${prevId}`"
-          :disabled="true"
-        >
-          <i class="pi pi-chevron-left" style="font-size: 2em"></i>
-          <span
-            ><b>{{ $t('comp-scenario-related-btn-prev') }} ({{ prevId }})</b></span
-          >
-        </PvButton>
-      </template>
-
-      <template v-if="String(nextId) === 'null' || isMtInProgress">
-        <PvButton
-          style="width: calc(50% - 4px); text-align: center; margin-left: 4px"
-          :disabled="true"
-        >
-          <template v-if="String(nextId) === 'null'">
-            <i class="pi pi-chevron-right" style="font-size: 2em"></i>
-            <span
-              ><b>{{ $t('comp-scenario-related-btn-next') }} (null)</b></span
-            >
-          </template>
-          <template v-else-if="String(nextId) !== 'null' && isMtInProgress">
-            <i class="pi pi-chevron-right" style="font-size: 2em"></i>
-            <span
-              ><b>{{ $t('comp-scenario-related-btn-next') }} ({{ nextId }})</b></span
-            >
-          </template>
-        </PvButton>
-      </template>
-      <template v-else>
-        <PvButton
-          style="width: calc(50% - 4px); text-align: center; margin-left: 4px"
-          as="RouterLink"
-          :to="`/scenario/${nextId}`"
-          :disabled="true"
-        >
-          <i class="pi pi-chevron-right" style="font-size: 2em"></i>
-          <span
-            ><b>{{ $t('comp-scenario-related-btn-next') }} ({{ nextId }})</b></span
-          >
-        </PvButton>
-      </template>
-    </PvFluid>
-
-    <!-- 故事名称 -->
-    <PvFluid class="pv-fluid" v-if="infoPos === 'bottom'">
-      <div style="width: calc(50%)">
-        <template v-if="prevName">
-          <p>
-            <b>{{ prevPosString }}</b>
-          </p>
-          <div class="div-for-ul">
-            <ul>
-              <NexonI18nDataOutput :data="prevName" html-element-name="li" />
-            </ul>
+    <!-- Next -->
+    <div
+      v-if="String(nextId) === 'null' || isMtInProgress"
+      class="nav-card surface nav-disabled nav-next"
+    >
+      <div class="nav-head nav-head-right">
+        <div>
+          <div class="nav-kicker">
+            {{ $t('comp-scenario-related-btn-next') }}
+            <span v-if="String(nextId) !== 'null'">({{ nextId }})</span>
+            <span v-else>(—)</span>
           </div>
-        </template>
+          <div v-if="nextPosString && infoPos !== 'none'" class="nav-pos">{{ nextPosString }}</div>
+        </div>
+        <span class="pi pi-chevron-right nav-chevron" />
       </div>
-      <div class="pv-fluid-spacing"></div>
-      <div style="width: calc(50%)">
-        <template v-if="nextName">
-          <p>
-            <b>{{ nextPosString }}</b>
-          </p>
-          <div class="div-for-ul">
-            <ul>
-              <NexonI18nDataOutput :data="nextName" html-element-name="li" />
-            </ul>
+      <ul v-if="nextName && infoPos !== 'none'" class="nav-titles">
+        <NexonI18nDataOutput :data="nextName" html-element-name="li" />
+      </ul>
+    </div>
+    <RouterLink v-else :to="`/scenario/${nextId}`" class="nav-card surface nav-link nav-next">
+      <div class="nav-head nav-head-right">
+        <div>
+          <div class="nav-kicker">
+            {{ $t('comp-scenario-related-btn-next') }} ({{ nextId }})
           </div>
-        </template>
+          <div v-if="nextPosString && infoPos !== 'none'" class="nav-pos">{{ nextPosString }}</div>
+        </div>
+        <span class="pi pi-chevron-right nav-chevron" />
       </div>
-    </PvFluid>
-  </div>
+      <ul v-if="nextName && infoPos !== 'none'" class="nav-titles">
+        <NexonI18nDataOutput :data="nextName" html-element-name="li" />
+      </ul>
+    </RouterLink>
+  </nav>
 </template>
 
 <style scoped>
-.div-for-ul {
-  width: 60%;
+.related-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+}
+
+.nav-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  color: var(--text-color);
+  transition: border-color 0.15s ease;
+}
+
+.nav-link:hover {
+  text-decoration: none;
+  border-color: var(--p-primary-500);
+}
+
+.nav-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.nav-head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.nav-head-right {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.nav-chevron {
+  font-size: 1rem;
+  color: var(--p-primary-500);
+  flex: none;
+}
+
+.nav-disabled .nav-chevron {
+  color: var(--text-muted);
+}
+
+.nav-kicker {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.nav-pos {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.nav-titles {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  line-height: 1.5;
   text-align: left;
-  margin-left: 20%;
-  margin-right: 20%;
 }
-@media screen and (max-width: 1200px) {
-  .div-for-ul {
-    width: 80%;
-    margin-left: 10%;
-    margin-right: 10%;
-  }
-}
-@media screen and (max-width: 800px) {
-  .div-for-ul {
-    width: 100%;
-    margin: revert;
+
+@media (max-width: 720px) {
+  .related-nav {
+    grid-template-columns: 1fr;
   }
 }
 </style>

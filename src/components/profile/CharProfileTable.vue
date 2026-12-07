@@ -55,13 +55,12 @@ const isMobile = computed(() => useWindowSize().width.value <= MOBILE_WIDTH)
     <PvColumn
       field="Lang"
       :header="i18n.t('comp-char-profile-generic-table-langcode')"
-      style="width: 5em"
+      style="width: 8rem; white-space: nowrap"
       v-if="!isMobile"
     />
     <PvColumn
       field="Text"
       :header="i18n.t('comp-char-profile-generic-table-text')"
-      style="width: calc(100% - 7em)"
     >
       <template #body="slotProps">
         <PvTag severity="info" value="Info" v-if="isMobile">{{ slotProps.data.Lang }}</PvTag>

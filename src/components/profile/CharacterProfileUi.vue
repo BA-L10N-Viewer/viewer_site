@@ -94,98 +94,188 @@ function getDataByKey(key: keyof MlForCharProfile) {
 </script>
 
 <template>
-  <div v-if="isLoading">
-    <h2>Loading...</h2>
+  <div v-if="isLoading" class="loading-inline">
+    <span class="pi pi-spin pi-spinner" /> Loading...
   </div>
-  <div v-else>
-    <h2>{{ $t('comp-char-profile-h2-0') }}</h2>
-    <p>
-      <RouterLink :to="`/character/voice/${charId}`">{{
-        $t('comp-char-profile-p-0-1')
-      }}</RouterLink>
-    </p>
-    <h2>{{ $t('comp-char-profile-h2-1') }}</h2>
-    <table class="datasheet table-datasheet">
-      <tr>
-        <td>
-          <img
-            class="table-portrait"
-            :src="`${getStaticCdnBasepath('schaledb')}/images/student/portrait/${charId}.webp`"
-          />
-        </td>
-      </tr>
-      <tr>
-        <td>
-          <img
-            class="table-portrait-icon"
-            :src="`${getStaticCdnBasepath('schaledb')}/images/student/collection/${charId}.webp`"
-          />
-        </td>
-      </tr>
-      <tr>
-        <td>
-          <p>
-            <b>{{ charId }}</b>
-          </p>
-        </td>
-      </tr>
-    </table>
+  <div v-else class="profile-ui">
+    <section class="profile-hero surface">
+      <div class="profile-hero-visual">
+        <img
+          class="profile-portrait"
+          :src="`${getStaticCdnBasepath('schaledb')}/images/student/portrait/${charId}.webp`"
+          alt=""
+        />
+      </div>
+      <div class="profile-hero-info">
+        <img
+          class="profile-icon"
+          :src="`${getStaticCdnBasepath('schaledb')}/images/student/collection/${charId}.webp`"
+          alt=""
+        />
+        <div class="profile-id-row">
+          <span class="profile-id-label">ID</span>
+          <strong class="profile-id-value">{{ charId }}</strong>
+        </div>
+        <div class="profile-quick-links">
+          <RouterLink :to="`/character/voice/${charId}`" class="profile-link-pill">
+            <span class="pi pi-volume-up" />
+            <span>{{ $t('comp-char-profile-h2-0') }}</span>
+          </RouterLink>
+          <RouterLink :to="`/momotalk/${charId}`" class="profile-link-pill">
+            <span class="pi pi-comments" />
+            <span>{{ $t('char-search-tip2') }}</span>
+          </RouterLink>
+        </div>
+      </div>
+    </section>
 
-    <h2>{{ $t('comp-char-profile-h2-2') }}</h2>
-    <h3>{{ $t('comp-char-profile-h3-2-1') }}</h3>
-    <CharProfileTable :data-mt="charDataMt.FamilyName" :data="getDataByKey('FamilyName')" />
-    <h3>{{ $t('comp-char-profile-h3-2-2') }}</h3>
-    <CharProfileTable :data-mt="charDataMt.Name" :data="getDataByKey('Name')" />
+    <section class="profile-section">
+      <h2>{{ $t('comp-char-profile-h2-2') }}</h2>
+      <h3>{{ $t('comp-char-profile-h3-2-1') }}</h3>
+      <CharProfileTable :data-mt="charDataMt.FamilyName" :data="getDataByKey('FamilyName')" />
+      <h3>{{ $t('comp-char-profile-h3-2-2') }}</h3>
+      <CharProfileTable :data-mt="charDataMt.Name" :data="getDataByKey('Name')" />
+    </section>
 
-    <h2>{{ $t('comp-char-profile-h2-3') }}</h2>
-    <h3>{{ $t('comp-char-profile-h3-3-1') }}</h3>
-    <CharProfileTable :data-mt="charDataMt.School" :data="getDataByKey('School')" />
-    <h3>{{ $t('comp-char-profile-h3-3-2') }}</h3>
-    <CharProfileTable :data-mt="charDataMt.Club" :data="getDataByKey('Club')" />
+    <section class="profile-section">
+      <h2>{{ $t('comp-char-profile-h2-3') }}</h2>
+      <h3>{{ $t('comp-char-profile-h3-3-1') }}</h3>
+      <CharProfileTable :data-mt="charDataMt.School" :data="getDataByKey('School')" />
+      <h3>{{ $t('comp-char-profile-h3-3-2') }}</h3>
+      <CharProfileTable :data-mt="charDataMt.Club" :data="getDataByKey('Club')" />
+    </section>
 
-    <h2>{{ $t('comp-char-profile-h2-5') }}</h2>
-    <h3>{{ $t('comp-char-profile-h3-5-1') }}</h3>
-    <CharProfileTable :data-mt="charDataMt.Profile" :data="getDataByKey('Profile')" />
-    <h3>{{ $t('comp-char-profile-h3-5-2') }}</h3>
-    <CharProfileTable
-      :data-mt="charDataMt.CharacterSSRNew"
-      :data="getDataByKey('CharacterSSRNew')"
-    />
-    <h3>{{ $t('comp-char-profile-h3-5-3') }}</h3>
-    <CharProfileTable :data-mt="charDataMt.StatusMessage" :data="getDataByKey('StatusMessage')" />
-    <h3>{{ $t('comp-char-profile-h3-5-4') }}</h3>
-    <CharProfileTable :data-mt="charDataMt.Hobby" :data="getDataByKey('Hobby')" />
+    <section class="profile-section">
+      <h2>{{ $t('comp-char-profile-h2-5') }}</h2>
+      <h3>{{ $t('comp-char-profile-h3-5-1') }}</h3>
+      <CharProfileTable :data-mt="charDataMt.Profile" :data="getDataByKey('Profile')" />
+      <h3>{{ $t('comp-char-profile-h3-5-2') }}</h3>
+      <CharProfileTable
+        :data-mt="charDataMt.CharacterSSRNew"
+        :data="getDataByKey('CharacterSSRNew')"
+      />
+      <h3>{{ $t('comp-char-profile-h3-5-3') }}</h3>
+      <CharProfileTable :data-mt="charDataMt.StatusMessage" :data="getDataByKey('StatusMessage')" />
+      <h3>{{ $t('comp-char-profile-h3-5-4') }}</h3>
+      <CharProfileTable :data-mt="charDataMt.Hobby" :data="getDataByKey('Hobby')" />
+    </section>
 
-    <h2>{{ $t('comp-char-profile-h2-4') }}</h2>
-    <h3>{{ $t('comp-char-profile-h3-4-1') }}</h3>
-    <CharProfileTable :data-mt="charDataMt.WeaponName" :data="getDataByKey('WeaponName')" />
-    <h3>{{ $t('comp-char-profile-h3-4-2') }}</h3>
-    <CharProfileTable :data-mt="charDataMt.WeaponDesc" :data="getDataByKey('WeaponDesc')" />
+    <section class="profile-section">
+      <h2>{{ $t('comp-char-profile-h2-4') }}</h2>
+      <h3>{{ $t('comp-char-profile-h3-4-1') }}</h3>
+      <CharProfileTable :data-mt="charDataMt.WeaponName" :data="getDataByKey('WeaponName')" />
+      <h3>{{ $t('comp-char-profile-h3-4-2') }}</h3>
+      <CharProfileTable :data-mt="charDataMt.WeaponDesc" :data="getDataByKey('WeaponDesc')" />
+    </section>
   </div>
 </template>
 
 <style scoped>
-.table-datasheet {
-  text-align: center;
-  width: 40vw;
+.profile-ui {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }
 
-.table-portrait {
-  width: 30vw;
+.profile-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 1.25rem;
+  align-items: center;
 }
 
-.table-portrait-icon {
-  width: 8em;
+.profile-hero-visual {
+  display: flex;
+  justify-content: center;
+  background: var(--surface-muted);
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
 }
 
-@media screen and (max-width: 800px) {
-  .table-portrait {
-    height: auto;
-    width: 80vw;
+.profile-portrait {
+  max-height: 22rem;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.profile-hero-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.profile-icon {
+  width: 6.5rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--surface-muted);
+}
+
+.profile-id-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  border: 1px solid var(--border-color);
+  font-size: 0.875rem;
+}
+
+.profile-id-label {
+  color: var(--text-muted);
+}
+
+.profile-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.profile-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-strong);
+  transition: border-color 0.15s ease;
+}
+
+.profile-link-pill:hover {
+  text-decoration: none;
+  border-color: var(--p-primary-500);
+  color: var(--link-color);
+}
+
+.profile-section h2 {
+  font-size: 1.25rem;
+  margin: 0 0 0.75rem;
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.profile-section h3 {
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  margin: 1rem 0 0.5rem;
+}
+
+@media screen and (max-width: 720px) {
+  .profile-hero {
+    grid-template-columns: 1fr;
   }
-
-  .table-datasheet {
-    width: 100%;
+  .profile-hero-info {
+    align-items: center;
+    text-align: center;
+  }
+  .profile-quick-links {
+    justify-content: center;
   }
 }
 </style>

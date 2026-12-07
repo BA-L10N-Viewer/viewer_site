@@ -78,6 +78,8 @@ import { AppPageCategoryToI18nCode, changeAppPageTitle } from '@/tool/AppTitleCh
 import { useI18n } from 'vue-i18n'
 import PvInplace from 'primevue/inplace'
 import PvSelectButton from 'primevue/selectbutton'
+import PvMessage from 'primevue/message'
+import PvButton from 'primevue/button'
 import MomotalkUi from '@/components/MomotalkUi.vue'
 import { createDictionaryWithDefault } from '@/tool/Utils'
 import {
@@ -108,6 +110,7 @@ const scenarioRelatedStoryData = ref<ScenarioRelatedStoryData>(
   {} as unknown as ScenarioRelatedStoryData
 )
 const isAllDataLoaded = ref(false)
+const loadError = ref(false)
 
 const scenarioID = ref(String(router.params.storyId))
 const scenarioParentData = computed<ScenarioParentData>(() => {
@@ -417,7 +420,16 @@ const cssWidthForThOfContent = computed(() => {
 const titleChanger = ref<() => void>(() => {})
 
 async function loadScenarioData(storyId: string | number) {
-  const temp: CommonStoryData = JSON.parse(await httpGetAsync(`/data/story/normal/${storyId}.json`))
+  loadError.value = false
+  let temp: CommonStoryData = []
+  try {
+    temp = JSON.parse(await httpGetAsync(`/data/story/normal/${storyId}.json`))
+  } catch {
+    loadError.value = true
+    scenarioDataRaw.value = [] as CommonStoryData
+    scenarioDataText.value = [] as CommonStoryDataDialog[]
+    return
+  }
 
   /* ScenarioDataRaw */
   scenarioDataRaw.value = [] as CommonStoryData
@@ -535,11 +547,15 @@ onBeforeRouteUpdate(async (to, from) => {
 </script>
 
 <template>
-  <div v-if="!isAllDataLoaded">
-    <h2>Loading...</h2>
+  <div v-if="!isAllDataLoaded" class="loading-inline">
+    <span class="pi pi-spin pi-spinner" /> Loading...
   </div>
-  <div v-if="isAllDataLoaded">
-    <h2>{{ $t('comp-scenario-datasheet-name') }}</h2>
+  <div v-else-if="loadError || scenarioDataText.length === 0" class="surface scenario-error">
+    <span class="pi pi-exclamation-triangle" />
+    <span>Story {{ scenarioID }} could not be loaded.</span>
+  </div>
+  <div v-else>
+    <h2 class="section-subtitle">{{ $t('comp-scenario-datasheet-name') }}</h2>
     <ScenarioSheet
       :scenario-desc="scenarioNameDesc[1]"
       :scenario-name="scenarioNameDesc[0]"
@@ -551,11 +567,17 @@ onBeforeRouteUpdate(async (to, from) => {
     />
     <PvDivider />
 
-    <template v-if="mmtCharId !== -1 && mmtDataCurrEntry">
-      <p>{{ $t('comp-scenario-mmt-p-tip') }}</p>
+    <div v-if="mmtCharId !== -1 && mmtDataCurrEntry" class="mmt-inplace-box surface">
+      <p class="mmt-inplace-tip">{{ $t('comp-scenario-mmt-p-tip') }}</p>
       <PvInplace>
         <template #display>
-          <span>{{ $t('comp-scenario-mmt-btn-show') }}</span>
+          <PvButton
+            severity="secondary"
+            outlined
+            size="small"
+            icon="pi pi-comments"
+            :label="$t('comp-scenario-mmt-btn-show')"
+          />
         </template>
         <template #content>
           <MomotalkUi
@@ -565,26 +587,24 @@ onBeforeRouteUpdate(async (to, from) => {
           />
         </template>
       </PvInplace>
-      <PvDivider />
-    </template>
+    </div>
 
-    <PvSelectButton
-      v-model="scenarioDisplayMode"
-      :option-label="(i) => i18n.t(i.label)"
-      option-value="value"
-      :options="[
-        { label: 'comp-scenario-mode-switch-0', value: 0 },
-        { label: 'comp-scenario-mode-switch-1', value: 1 }
-      ]"
-      :allow-empty="false"
-    />
-    <p>
-      <b>{{ $t('comp-scenario-mode-switch-tip') }}</b>
-    </p>
-    <p>
-      <b style="color: red">{{ $t('comp-scenario-mode-switch-data-tip') }}</b>
-    </p>
-    <PvDivider />
+    <div class="scenario-controls surface">
+      <PvSelectButton
+        v-model="scenarioDisplayMode"
+        :option-label="(i) => i18n.t(i.label)"
+        option-value="value"
+        :options="[
+          { label: 'comp-scenario-mode-switch-0', value: 0 },
+          { label: 'comp-scenario-mode-switch-1', value: 1 }
+        ]"
+        :allow-empty="false"
+      />
+      <p class="mode-note">{{ $t('comp-scenario-mode-switch-tip') }}</p>
+      <PvMessage severity="warn" size="small" :closable="false">
+        {{ $t('comp-scenario-mode-switch-data-tip') }}
+      </PvMessage>
+    </div>
 
     <ScenarioRelatedStory
       :prev-id="scenarioRelatedStoryData.Prev.Id"
@@ -597,87 +617,90 @@ onBeforeRouteUpdate(async (to, from) => {
       info-pos="top"
     />
     <a ref="htmlAnchorMainTableTop"></a>
-    <table
-      class="momotalk-table"
-      v-if="screenWidth >= MOBILE_WIDTH_WIDER && !setting.ui_force_mobile"
-      id="scnario-main-table"
-    >
-      <thead>
-        <tr>
-          <template v-for="idx in i18nDesktopLoopIdx" :key="idx">
-            <template v-if="(i18nLangAll[idx] as string) !== 'null'">
-              <th scope="col">{{ $t('comp-mmt-ui-table-th-speaker') }}</th>
-              <th scope="col">{{ $t(`comp-mmt-ui-table-th-l${idx + 1}`) }}</th>
+    <div class="dialogue-table-wrap">
+      <table
+        class="momotalk-table"
+        v-if="screenWidth >= MOBILE_WIDTH_WIDER && !setting.ui_force_mobile"
+        id="scnario-main-table"
+      >
+        <thead>
+          <tr>
+            <template v-for="idx in i18nDesktopLoopIdx" :key="idx">
+              <template v-if="(i18nLangAll[idx] as string) !== 'null'">
+                <th scope="col">{{ $t('comp-mmt-ui-table-th-speaker') }}</th>
+                <th scope="col">{{ $t(`comp-mmt-ui-table-th-l${idx + 1}`) }}</th>
+              </template>
             </template>
-          </template>
-        </tr>
-      </thead>
-      <ScenarioDialogue
-        :data_type="entry.DataType"
-        :data_char="getScenarioDataEntryCharName(entry)"
-        :data_dialog="entry"
-        :entry_pos="entry.ActualPos"
-        :key="idx"
-        v-for="(entry, idx) in pagination_data_curr[pagination_currPage_curr - 1]"
-      />
-    </table>
-    <table class="momotalk-table" v-else id="scnario-main-table">
-      <thead>
-        <tr>
-          <th scope="col">{{ $t('comp-mmt-ui-table-th-speaker') }}</th>
-          <th scope="col">{{ $t('comp-mmt-ui-table-th-l4') }}</th>
-        </tr>
-      </thead>
-      <ScenarioDialogue
-        :data_type="entry.DataType"
-        :data_char="getScenarioDataEntryCharName(entry)"
-        :data_dialog="entry"
-        :entry_pos="entry.ActualPos"
-        :key="idx"
-        v-for="(entry, idx) in pagination_data_curr[pagination_currPage_curr - 1]"
-      />
-    </table>
+          </tr>
+        </thead>
+        <ScenarioDialogue
+          :data_type="entry.DataType"
+          :data_char="getScenarioDataEntryCharName(entry)"
+          :data_dialog="entry"
+          :entry_pos="entry.ActualPos"
+          :key="idx"
+          v-for="(entry, idx) in pagination_data_curr[pagination_currPage_curr - 1]"
+        />
+      </table>
+      <table class="momotalk-table" v-else id="scnario-main-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ $t('comp-mmt-ui-table-th-speaker') }}</th>
+            <th scope="col">{{ $t('comp-mmt-ui-table-th-l4') }}</th>
+          </tr>
+        </thead>
+        <ScenarioDialogue
+          :data_type="entry.DataType"
+          :data_char="getScenarioDataEntryCharName(entry)"
+          :data_dialog="entry"
+          :entry_pos="entry.ActualPos"
+          :key="idx"
+          v-for="(entry, idx) in pagination_data_curr[pagination_currPage_curr - 1]"
+        />
+      </table>
+    </div>
 
-    <br />
-    <PvPaginator
-      v-show="scenarioDisplayMode === 0"
-      :rows="setting.scenario_pagination_perPage"
-      :total-records="pagination_length[0]"
-      :rowsPerPageOptions="paginationScenarioControl.perPage"
-      :template="pagination_template"
-      @page="
-        (value) => {
-          pagination_currPage[0] = value.page + 1
-        }
-      "
-      @update:rows="
-        (value) => {
-          setting.scenario_pagination_perPage = value
-        }
-      "
-    >
-      <template #end> Total: {{ pagination_length[0] }} </template>
-    </PvPaginator>
-    <PvPaginator
-      v-show="scenarioDisplayMode === 1"
-      :rows="setting.scenario_pagination_perPage"
-      :total-records="pagination_length[1]"
-      :rowsPerPageOptions="paginationScenarioControl.perPage"
-      :template="pagination_template"
-      @page="
-        (value) => {
-          pagination_currPage[1] = value.page + 1
-        }
-      "
-      @update:rows="
-        (value) => {
-          setting.scenario_pagination_perPage = value
-        }
-      "
-    >
-      <template #end> Total: {{ pagination_length[1] }} </template>
-    </PvPaginator>
-    <br />
+    <div class="paginator-wrap">
+      <PvPaginator
+        v-show="scenarioDisplayMode === 0"
+        :rows="setting.scenario_pagination_perPage"
+        :total-records="pagination_length[0]"
+        :rowsPerPageOptions="paginationScenarioControl.perPage"
+        :template="pagination_template"
+        @page="
+          (value) => {
+            pagination_currPage[0] = value.page + 1
+          }
+        "
+        @update:rows="
+          (value) => {
+            setting.scenario_pagination_perPage = value
+          }
+        "
+      >
+        <template #end> Total: {{ pagination_length[0] }} </template>
+      </PvPaginator>
+      <PvPaginator
+        v-show="scenarioDisplayMode === 1"
+        :rows="setting.scenario_pagination_perPage"
+        :total-records="pagination_length[1]"
+        :rowsPerPageOptions="paginationScenarioControl.perPage"
+        :template="pagination_template"
+        @page="
+          (value) => {
+            pagination_currPage[1] = value.page + 1
+          }
+        "
+        @update:rows="
+          (value) => {
+            setting.scenario_pagination_perPage = value
+          }
+        "
+      >
+        <template #end> Total: {{ pagination_length[1] }} </template>
+      </PvPaginator>
+    </div>
+
     <ScenarioRelatedStory
       :prev-id="scenarioRelatedStoryData.Prev.Id"
       :prev-name="scenarioRelatedStoryData.Prev.Name"
@@ -692,6 +715,52 @@ onBeforeRouteUpdate(async (to, from) => {
 </template>
 
 <style scoped>
+.section-subtitle {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: 0 0 0.625rem;
+}
+
+.scenario-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 2rem;
+  color: var(--accent-red);
+}
+
+.mmt-inplace-box {
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.mmt-inplace-tip {
+  margin: 0 0 0.625rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.scenario-controls {
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+.mode-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.paginator-wrap {
+  margin: 1rem 0;
+}
+
 .momotalk-table th:nth-child(odd) {
   width: v-bind(cssWidthForThOfChar);
 }

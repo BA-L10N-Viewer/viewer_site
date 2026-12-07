@@ -44,9 +44,16 @@ if (props.iconType === 'char_icon') {
   <img
     v-if="iconUrl !== null && isShowIcon"
     :src="iconUrl as string"
+    class="dialogue-char-icon"
     :style="`width: ${iconWidth}; height: ${iconHeight};`"
   />
   <br v-if="autoBr && isShowIcon" />
 </template>
 
-<style scoped></style>
+<style scoped>
+.dialogue-char-icon {
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  max-width: none;
+}
+</style>

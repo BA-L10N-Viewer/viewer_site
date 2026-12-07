@@ -12,6 +12,8 @@ import { useSearchVars } from '@/stores/search'
 import { countCharacterLengthBiased, preProcessStringForSearch } from '@/tool/SearchTool'
 
 import PvInputText from 'primevue/inputtext'
+import IconField from 'primevue/iconfield'
+import InputIcon from 'primevue/inputicon'
 import PvButton from 'primevue/button'
 import {
   DirectoryDataCommonFileIndexNpc,
@@ -82,26 +84,28 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="!isAllDataLoaded">
-    <h2>Loading...</h2>
+  <div v-if="!isAllDataLoaded" class="muted-center">
+    <span class="pi pi-spin pi-spinner" /> Loading...
   </div>
-  <div v-if="isAllDataLoaded">
-    <!-- h1 标题 -->
-    <h1 class="search-h1">
-      <i class="pi pi-user"></i>
-      <span>&nbsp;&nbsp;<span v-html="i18n.t('search-mmt-h1')"></span></span>
-    </h1>
+  <div v-else class="char-search">
+    <header class="search-head">
+      <h1 class="page-title" v-html="i18n.t('search-mmt-h1')"></h1>
+      <IconField>
+        <InputIcon class="pi pi-search" />
+        <PvInputText
+          v-model="inputQuery"
+          :placeholder="i18n.t('search-mmt-input')"
+          :aria-label="i18n.t('search-mmt-input')"
+          @input="updateCharData"
+          fluid
+        />
+      </IconField>
+    </header>
 
-    <!-- Input -->
-    <PvInputText
-      v-model="inputQuery"
-      :placeholder="i18n.t('search-mmt-input')"
-      @input="updateCharData"
-      style="width: 100%"
-    />
-    <br />
-
-    <h2>{{ i18n.t('search-mmt-h3') }}</h2>
+    <h2 class="result-title">
+      {{ i18n.t('search-mmt-h3') }}
+      <span v-if="showContent" class="result-count">{{ charData.length }}</span>
+    </h2>
     <PvButton v-if="!showContent" @click="showContent = true" severity="secondary" size="small"
       >{{ i18n.t('search-mmt-force-show') }}
     </PvButton>
@@ -118,7 +122,35 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.muted-center {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 3rem 0;
+}
+.search-head {
+  max-width: 40rem;
+  margin: 0 auto 1.5rem;
+}
+.search-head .page-title {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+.result-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: 0 0 0.75rem;
+}
+.result-count {
+  margin-left: 0.5rem;
+  font-weight: 400;
+}
 .char-list {
-  font-size: 1.5em;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.75rem;
 }
 </style>

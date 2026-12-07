@@ -18,6 +18,7 @@ export const useSetting = defineStore('setting', {
       username: 'Sensei',
 
       ui_lang: uiLang as SiteUiLang,
+      ui_theme: 'system' as 'system' | 'light' | 'dark',
       ui_force_mobile: false,
       ui_show_char_icon: true,
 

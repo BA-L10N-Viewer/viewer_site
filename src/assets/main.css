@@ -4,91 +4,209 @@
   height: 100%;
 }
 
-#app-top-navi-logo {
-  height: 2.5em;
+/* Logo blends seamlessly into light and dark surfaces without a visible box */
+.brand-logo {
+  display: block;
+  width: auto;
+  mix-blend-mode: multiply;
+}
+:root.p-dark .brand-logo {
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: lighten;
 }
 
-/* Momotalk */
-/* (Partially borrowed from blue-archive.io) */
+#app-top-navi-logo {
+  height: 1.75rem;
+}
+
+/* ===== App header (PrimeVue Menubar restyle) ===== */
+.app-header.p-menubar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--header-h);
+  z-index: 1000;
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 0;
+  padding: 0 clamp(0.75rem, 3vw, 1.5rem);
+  background: color-mix(in srgb, var(--surface-page) 84%, transparent);
+  -webkit-backdrop-filter: saturate(160%) blur(12px);
+  backdrop-filter: saturate(160%) blur(12px);
+}
+.app-logo-link {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 1rem;
+}
+.app-header .p-menubar-item-link {
+  border-radius: var(--radius-sm);
+  color: var(--text-color);
+}
+.app-header .p-menubar-item-link.nav-active {
+  color: var(--p-primary-600);
+  background: color-mix(in srgb, var(--p-primary-500) 10%, transparent);
+  font-weight: 600;
+}
+:root.p-dark .app-header .p-menubar-item-link.nav-active {
+  color: var(--p-primary-300);
+}
+
+/* ===== Page container ===== */
+#actual-body {
+  margin: var(--header-h) auto 0;
+  padding: 1.5rem clamp(0.75rem, 3vw, 1.5rem);
+  max-width: 1400px;
+}
+
+.page-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem;
+}
+.page-subtitle {
+  color: var(--text-muted);
+  margin: 0 0 1.5rem;
+}
+
+.view-h1 {
+  font-size: 1.625rem;
+  font-weight: 700;
+  margin: 0 0 1.25rem;
+}
+
+/* Minimal surface card */
+.surface {
+  background: var(--surface-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+.loading-inline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 3rem 1rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+/* Responsive scroll wrapper for wide dialogue tables */
+.dialogue-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+}
+
+/* Momotalk & Scenario table */
 .momotalk-div {
   max-width: 44em;
   overflow: hidden;
-
-  margin-left: calc(50vw - 22em);
-  margin-right: calc(50vw - 22em);
+  margin-left: auto;
+  margin-right: auto;
 }
 
 @media only screen and (max-width: 700px) {
   .momotalk-div {
-    margin-left: revert;
-    margin-right: revert;
-    width: calc(100vw - 2em);
+    width: 100%;
     max-width: 100%;
   }
 }
 
 .momotalk-table {
   width: 100%;
+  border-collapse: collapse;
+  background: var(--surface-card);
 }
 
-.momotalk-table,
-.momotalk-table thead th,
+.momotalk-table thead th {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+}
+.momotalk-table thead th:last-child {
+  border-right: 0;
+}
+
 .momotalk-table td {
-  border: 1px solid black;
+  padding: 0.625rem 0.75rem;
+  border-top: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  vertical-align: top;
+  line-height: 1.65;
 }
-
-.momotalk-table thead th,
-.momotalk-table td {
-  padding: 8px;
+.momotalk-table td:last-child {
+  border-right: 0;
 }
-
-.momotalk-table > thead {
-  margin-bottom: 5px;
+.momotalk-table tbody tr:first-child td,
+.momotalk-table > tr:first-child td {
+  border-top: 0;
 }
 
 .momotalk-header {
-  background-color: var(--color-ba-mmt);
-  display: block;
+  background-color: var(--mmt-banner-bg);
+  border: 1px solid var(--mmt-banner-border);
+  color: var(--mmt-banner-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   width: 100%;
-
-  margin-bottom: 5px;
+  border-radius: var(--radius-md);
+  padding: 0.5rem 0.875rem;
+  margin-bottom: 0.625rem;
 }
 
 .momotalk-header-p {
-  padding: 5px 0;
-  font-size: 1.5em;
-  font-weight: bold;
+  font-size: 1rem;
+  font-weight: 600;
   margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--mmt-banner-text);
 }
 
 .momotalk-speaker,
 .scenario-speaker {
-  width: 6em;
+  width: 6.5em;
   text-align: center;
+  font-size: 0.9rem;
 }
 
 .momotalk-text,
 .scenario-text {
-  max-width: 20em;
+  max-width: 24em;
 }
 
 .momotalk-dialogue,
 .scenario-dialogue {
-  padding: 3px;
   word-break: break-word;
 }
 
 .scenario-popup-img {
-  max-width: 20vw;
+  max-width: min(20vw, 320px);
+  border-radius: var(--radius-sm);
 }
 
 .scenario-bg-img {
-  max-width: calc(33vw - 8em);
+  max-width: min(calc(33vw - 8em), 480px);
+  border-radius: var(--radius-md);
 }
 
 @media only screen and (max-width: 800px) {
   .scenario-bg-img {
-    max-width: 80vw;
+    max-width: 100%;
   }
 }
 
@@ -97,52 +215,55 @@
 }
 
 .momotalk-dialogue-img {
-  max-width: 20vw;
+  max-width: min(20vw, 320px);
+  border-radius: var(--radius-sm);
+  margin: 0.25rem 0;
 }
 
 @media screen and (max-width: 1200px) {
   .momotalk-dialogue-img {
-    max-width: 45vw;
+    max-width: min(45vw, 320px);
   }
-}
-
-.view-h1 {
-  font-size: 2em;
 }
 
 /* DialogueStudentXxx */
 .momotalk-dialogue-text-green {
-  color: rgba(34, 139, 34);
+  color: var(--accent-green);
 }
 
 .momotalk-dialogue-text-blue {
-  color: rgba(18, 138, 250);
+  color: var(--accent-blue);
 }
 
 .momotalk-dialogue-sensei {
   text-align: right;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .momotalk-dialogue-sensei-td {
-  border-width: 3px;
+  background: var(--mmt-sensei-bg);
+  box-shadow: inset -3px 0 0 var(--p-primary-500);
 }
 
-/**/
+/* Scenario command titles */
 .scenario-cmd-title {
-  font-size: 1.4em;
+  font-size: 1.25em;
+  font-weight: 700;
 }
 
 .scenario-cmd-title-sub {
-  font-size: 1.2em;
+  font-size: 1.05em;
+  opacity: 0.9;
 }
 
 .scenario-cmd-next-episode {
-  font-size: 1.4em;
+  font-size: 1.25em;
+  font-weight: 700;
 }
 
 .scenario-cmd-next-episode-sub {
-  font-size: 1.2em;
+  font-size: 1.05em;
+  opacity: 0.9;
 }
 
 /* Ruby */
@@ -150,17 +271,19 @@ ruby {
   font-size: 1em;
 }
 rt {
-  font-size: 0.8em;
+  font-size: 0.78em;
 }
 
-/**/
+/* Mobile multi-language separator inside table cells */
 .mobile-lang-hr {
-  width: calc(100% - 5px);
-  color: rgb(250, 250, 250);
-  margin-right: 5px;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  margin: 0.5rem 0;
+  opacity: 0.7;
 }
 
-/* 对所有设置的统一CSS */
+/* Settings helpers */
 .setting-row {
   margin-bottom: 8px;
 }
@@ -171,8 +294,7 @@ rt {
   }
 }
 
-.setting-row button,
-.setting-row .el-select {
+.setting-row button {
   margin-bottom: 5px;
 }
 
@@ -182,50 +304,51 @@ rt {
 }
 
 .char-voice-group-h3 {
-  font-size: 1.3em;
+  font-size: 1.125rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0.75rem;
 }
 
-#actual-body {
-  /* Mimics the el-container behavior */
-  margin-top: 60px;
-  padding: 20px;
-}
-
-/* PvFluid 常用css classes */
+/* PvFluid helpers */
 .pv-fluid {
   display: flex;
   flex-direction: row;
+  align-items: center;
 }
 
 .pv-fluid-spacing {
-  height: 8px;
+  height: 10px;
 }
 
-/* 搜索页 */
+/* Search page */
 .search-select-span-label {
-  width: 6rem;
+  width: 6.5rem;
+  flex: none;
+  display: flex;
+  align-items: center;
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 
 .search-select-pv-select {
-  width: calc(100% - 6rem);
+  flex: 1;
+  min-width: 0;
+  width: calc(100% - 6.5rem);
 }
 
 .search-h1 {
-  font-size: 4rem;
+  font-size: 1.75rem;
+  font-weight: 700;
   text-align: center;
-}
-
-.search-h1 > i {
-  font-size: 4rem;
+  margin: 0 0 1.25rem;
 }
 
 @media screen and (max-width: 700px) {
   .search-h1 {
-    font-size: 3rem;
-  }
-
-  .search-h1 > i {
-    font-size: 3rem;
+    font-size: 1.5rem;
   }
 
   .search-select-div {
@@ -234,33 +357,71 @@ rt {
   }
 }
 
-/* <ul> <ol> */
+/* Lists */
 .ul-compact,
 .ol-compact {
-  padding-left: 2em !important;
+  padding-left: 1.5em !important;
 }
 
 .ul-compact .ul-compact {
-  margin-top: 0em;
-  margin-bottom: 0em;
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
-/* Datasheets */
+/* Datasheets (clean bordered card table in light & dark mode) */
 table[class~='datasheet'] {
   width: 100%;
-  border: 1px solid grey;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 table[class~='datasheet'] td {
-  border: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  padding: 0.625rem 0.875rem;
+  vertical-align: middle;
+  line-height: 1.6;
 }
-table[class~='datasheet'] td {
-  padding: 8px 11px;
+table[class~='datasheet'] tr:last-child td {
+  border-bottom: 0;
+}
+table[class~='datasheet'] td:last-child {
+  border-right: 0;
 }
 table[class~='datasheet'] .datasheet-title {
-  color: #606266;
-  background-color: #f5f7fa;
-  font-weight: 700;
+  color: var(--text-muted);
+  background-color: var(--surface-muted);
+  font-weight: 600;
+  font-size: 0.875rem;
   text-align: center;
-  width: 4em;
+  width: 8.5rem;
+  min-width: 7rem;
+  white-space: nowrap;
+}
+
+/* Long-form text pages (About / FAQ / Why BALV / Misakiii) */
+.prose-page {
+  max-width: 48rem;
+  margin: 0 auto;
+  line-height: 1.75;
+}
+.prose-page h1 {
+  font-size: 1.75rem;
+  margin: 2rem 0 0.75rem;
+}
+.prose-page h2 {
+  font-size: 1.25rem;
+  margin: 1.75rem 0 0.5rem;
+}
+.prose-page hr {
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  margin: 2rem 0;
+}
+.prose-page ul {
+  list-style: disc;
+  padding-left: 1.5rem;
 }

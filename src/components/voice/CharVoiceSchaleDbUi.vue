@@ -52,15 +52,11 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="isLoading">
-    <h2>Loading...</h2>
+  <div v-if="isLoading" class="loading-inline">
+    <span class="pi pi-spin pi-spinner" /> Loading...
   </div>
   <div v-if="!isLoading">
-    <PvTabs
-      :value="currTab"
-      scrollable
-      style="border: 1px var(--pv-tabs-tablist-border-color) solid"
-    >
+    <PvTabs v-model:value="currTab" scrollable>
       <PvTabList>
         <PvTab value="Normal">{{ $t('char-voice-ui-select-tab-normal') }}</PvTab>
         <PvTab value="Lobby">{{ $t('char-voice-ui-select-tab-lobby') }}</PvTab>

@@ -1,45 +1,52 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { formatDate } from '@/tool/Utils'
 import { getStaticCdnBasepath, httpGetAsync } from '@/tool/HttpRequest'
 
-const dataUpdateTime = ref(0)
-const dataUpdateTimeString = ref('')
-const siteUpdatedTime = ref(0)
-const siteUpdatedTimeString = ref('')
+const dataUpdateTime = ref<number | null>(null)
+const siteUpdatedTime = ref<number | null>(null)
 const siteCommitHash = ref('')
 
-const props = defineProps({
+defineProps({
   verbose: {
     type: Boolean,
     required: true
   }
 })
 
-watch(
-  () => [dataUpdateTime.value, siteUpdatedTime.value],
-  (newValue) => {
-    dataUpdateTimeString.value = formatDate(new Date(newValue[0]), 'local')
-    siteUpdatedTimeString.value = formatDate(new Date(newValue[1]), 'local')
-  },
-  { immediate: true }
+const dataUpdateTimeString = computed(() =>
+  dataUpdateTime.value && Number.isFinite(dataUpdateTime.value)
+    ? formatDate(new Date(dataUpdateTime.value), 'local')
+    : '—'
+)
+const siteUpdatedTimeString = computed(() =>
+  siteUpdatedTime.value && Number.isFinite(siteUpdatedTime.value)
+    ? formatDate(new Date(siteUpdatedTime.value), 'local')
+    : '—'
 )
 
 onMounted(async () => {
   await Promise.allSettled([
-    (dataUpdateTime.value = Number(await httpGetAsync(`/data/MODIFIED.txt`)) * 1000),
+    (async () => {
+      const text = (await httpGetAsync(`/data/MODIFIED.txt`)).trim()
+      const num = Number(text)
+      if (text && Number.isFinite(num) && num > 0) {
+        dataUpdateTime.value = num * 1000
+      }
+    })(),
     (async () => {
       const ghCommit = JSON.parse(
         await httpGetAsync(
           `${getStaticCdnBasepath('ghapi')}/repos/BA-L10N-Viewer/viewer_site/commits/master`
         )
       )
-      siteUpdatedTime.value = new Date(ghCommit['commit']['author']['date']).getTime()
-      siteCommitHash.value = ghCommit['sha']
+      const ts = new Date(ghCommit['commit']['author']['date']).getTime()
+      if (Number.isFinite(ts) && ts > 0) {
+        siteUpdatedTime.value = ts
+      }
+      siteCommitHash.value = ghCommit['sha'] || ''
     })()
   ])
-
-  console.log(dataUpdateTimeString.value)
 })
 </script>
 
@@ -47,10 +54,15 @@ onMounted(async () => {
   <template v-if="verbose">
     <p>{{ $t('comp-data-version-data') }} - {{ dataUpdateTimeString }}</p>
     <p>
-      {{ $t('comp-data-version-site') }} - {{ siteUpdatedTimeString }} [<a
-        :href="`https://github.com/BA-L10N-Viewer/viewer_site/commit/${siteCommitHash}`"
-        >{{ siteCommitHash.slice(0, 8) }}</a
-      >]
+      {{ $t('comp-data-version-site') }} - {{ siteUpdatedTimeString }}
+      <template v-if="siteCommitHash">
+        [<a
+          :href="`https://github.com/BA-L10N-Viewer/viewer_site/commit/${siteCommitHash}`"
+          target="_blank"
+          rel="noopener"
+          >{{ siteCommitHash.slice(0, 8) }}</a
+        >]
+      </template>
     </p>
   </template>
   <template v-else>

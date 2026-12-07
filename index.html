@@ -6,6 +6,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BA L10N Viewer</title>
 
+  <!-- Apply saved theme before first paint (avoids light/dark flash) -->
+  <script>
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem('setting') || '{}');
+        var t = s.ui_theme || 'system';
+        var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.classList.add('p-dark');
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Google Fonts (official CSS2 endpoint; serves unicode-range sliced woff2 per script) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400..700;1,400..700&family=Noto+Sans+SC:wght@400..700&family=Noto+Sans+TC:wght@400..700&family=Noto+Sans+JP:wght@400..700&family=Noto+Sans+KR:wght@400..700&family=Noto+Sans+Thai:wght@400..700&display=swap">
+
   <!-- Maybe for the better SEO stuff I guess -->
   <meta name="description" content="A simple data viewer and comparer for the L10N data of the mobile game Blue Archive.">
   <meta property="og:title" content="BA L10N Viewer">

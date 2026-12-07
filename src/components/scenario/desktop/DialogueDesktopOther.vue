@@ -82,7 +82,7 @@ const props = defineProps({
       :content-translated="dialogueContentTranslated"
     />
     <DialogueInfo
-      :dialogue-selection-~to-group="dialogueSelectionToGroup"
+      :dialogue-selection-to-group="dialogueSelectionToGroup"
       :dialogue-selection-group="dialogueSelectionGroup"
       :dialogue-absolute-pos="dialogueAbsolutePos"
     />
@@ -113,13 +113,14 @@ const props = defineProps({
 
 <style scoped>
 td {
-  color: white;
-  background-color: #2c4563;
+  color: var(--scenario-other-text);
+  background-color: var(--scenario-other-bg);
 }
 
 .story-dialogue-center {
   text-align: center;
-  background-color: var(--color-ba-logo);
+  color: var(--scenario-title-text);
+  background-color: var(--scenario-title-bg);
 }
 
 .story-dialogue-na {

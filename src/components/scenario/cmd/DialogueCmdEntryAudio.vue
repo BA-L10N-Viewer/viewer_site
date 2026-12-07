@@ -291,40 +291,40 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .audio-player {
-  height: 50px;
+  height: 48px;
   width: 100%;
   max-width: 100vw;
-  background: #444;
-  border-radius: 5px;
-  border: 1px solid #444;
-  font-family: arial;
-  color: white;
-  font-size: 1em;
+  background: var(--audio-bg);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--audio-border);
+  color: var(--audio-text);
+  font-size: 0.875rem;
   overflow: hidden;
   display: grid;
-  grid-template-rows: 6px auto;
+  grid-template-rows: 4px auto;
+  margin-bottom: 0.375rem;
 }
 
 .audio-pause {
   height: 40px;
   width: 40px;
-  background: #444;
-  box-shadow: 0 0 2px 0 rgba(0, 0, 0, 0.67);
-  font-family: arial;
-  color: white;
-  font-size: 1em;
+  background: var(--audio-bg);
+  border: 1px solid var(--audio-border);
+  border-radius: var(--radius-sm);
+  color: var(--audio-text);
+  font-size: 0.875rem;
   overflow: hidden;
 }
 
 .audio-player .timeline {
-  background: white;
+  background: var(--audio-track);
   width: 100%;
   position: relative;
   cursor: pointer;
 }
 
 .audio-player .timeline .progress {
-  background: lightblue;
+  background: var(--audio-progress);
   width: 0;
   height: 100%;
   transition: 0.25s;
@@ -334,7 +334,7 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: space-between;
   align-items: stretch;
-  padding: 0 5px 0 0px;
+  padding: 0 8px 0 0;
 }
 
 .audio-player .controls > * {
@@ -344,12 +344,12 @@ onBeforeUnmount(() => {
 }
 
 .audio-player .controls .play-container {
-  padding-left: 15px;
+  padding-left: 14px;
 }
 
 .audio-player .controls .play-container:hover {
   cursor: pointer;
-  transform: scale(1.2);
+  transform: scale(1.1);
 }
 
 .audio-player .controls .toggle-play.play {
@@ -358,13 +358,13 @@ onBeforeUnmount(() => {
   left: 0;
   height: 0;
   width: 0;
-  border: 7px solid rgba(0, 0, 0, 0);
-  border-left: 13px solid white;
+  border: 6px solid transparent;
+  border-left: 11px solid var(--audio-text);
 }
 
 .audio-player .controls .toggle-play.pause {
-  height: 15px;
-  width: 20px;
+  height: 14px;
+  width: 18px;
   cursor: pointer;
   position: relative;
 }
@@ -373,24 +373,29 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 0;
   left: 0;
-  background: white;
+  background: var(--audio-text);
   content: '';
-  height: 15px;
+  height: 14px;
   width: 3px;
+  border-radius: 1px;
 }
 
 .audio-player .controls .toggle-play.pause:after {
   position: absolute;
   top: 0;
-  right: 8px;
-  background: white;
+  right: 7px;
+  background: var(--audio-text);
   content: '';
-  height: 15px;
+  height: 14px;
   width: 3px;
+  border-radius: 1px;
 }
 
 .audio-player .controls .time {
   display: flex;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
 }
 
 .audio-player .controls .time > * {
@@ -414,7 +419,6 @@ onBeforeUnmount(() => {
 }
 
 .audio-player .controls .volume-container .volume-button .icon-volume-medium {
-  font-family: Roboto, sans-serif;
   width: 0;
   height: 0;
   border: 7px solid;
@@ -454,7 +458,6 @@ onBeforeUnmount(() => {
 }
 
 .audio-player .controls .volume-container .volume-button .icon-muted {
-  font-family: Roboto, sans-serif;
   width: 0;
   height: 0;
   border: 7px solid;
@@ -503,17 +506,18 @@ onBeforeUnmount(() => {
 .audio-player .controls .volume-container .volume-slider {
   position: absolute;
   left: -3px;
-  /* top: 0; */
   z-index: -1;
   width: 0;
-  height: 15px;
-  background: white;
-  box-shadow: 0 0 20px rgba(0, 0, 0, 0.67);
-  transition: 0.25s;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--audio-track);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  transition: 0.2s;
 }
 
 .audio-player .controls .volume-container .volume-slider .volume-percentage {
-  background: coral;
+  background: var(--audio-progress);
   height: 100%;
   width: 75%;
 }
@@ -526,8 +530,9 @@ onBeforeUnmount(() => {
 .audio-player .controls .name {
   text-align: center;
   text-overflow: ellipsis;
-  padding: 0 4px;
+  padding: 0 6px;
   line-height: normal;
+  font-weight: 500;
 }
 
 .audio-player .controls .name a {

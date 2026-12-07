@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CharacterProfileUi from '@/components/profile/CharacterProfileUi.vue'
-import PvButton from 'primevue/button'
-import PvDialog from 'primevue/dialog'
-import StoryI18nSetting from '@/components/setting/StoryI18nSetting.vue'
+import L10nFab from '@/components/setting/L10nFab.vue'
 import { AppPageCategoryToI18nCode, changeAppPageTitle } from '@/tool/AppTitleChanger'
 import { useSetting } from '@/stores/setting'
 import { DirectoryDataCommonFileIndexStu } from '@/tool/PreFetchedData'
@@ -17,18 +15,19 @@ const i18n = useI18n()
 const route = useRoute()
 const charId = String(route.params.charId)
 
-const showI18nSettingDialog = ref(false)
 const charData = DirectoryDataCommonFileIndexStu.value
 
 onMounted(() => {
   watch(
     () => setting.ui_lang,
     (newValue) => {
-      changeAppPageTitle(
-        i18n.t(AppPageCategoryToI18nCode['profile']),
-        charData[charId].Name as SchaleDbL10nData,
-        allLangcodeOfSchaleDbBySiteUiLang[newValue]
-      )
+      if (charData[charId]) {
+        changeAppPageTitle(
+          i18n.t(AppPageCategoryToI18nCode['profile']),
+          charData[charId].Name as SchaleDbL10nData,
+          allLangcodeOfSchaleDbBySiteUiLang[newValue]
+        )
+      }
     },
     { immediate: true }
   )
@@ -36,25 +35,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <Teleport to="body">
-    <div style="position: fixed; right: 5%; bottom: 10%">
-      <PvButton severity="secondary" rounded @click="showI18nSettingDialog = true">
-        <span class="pi pi-globe" style="color: var(--color-ba-logo)" />
-        <span>L10N</span>
-      </PvButton>
-    </div>
-
-    <PvDialog
-      v-model:visible="showI18nSettingDialog"
-      modal
-      :closable="true"
-      :draggable="false"
-      :dismissableMask="true"
-      style="width: 90%"
-    >
-      <StoryI18nSetting />
-    </PvDialog>
-  </Teleport>
+  <L10nFab />
 
   <div class="profile-content">
     <h1 class="view-h1">{{ $t('view-char-profile-h1') }}</h1>
@@ -64,15 +45,7 @@ onMounted(() => {
 
 <style scoped>
 .profile-content {
-  width: 70%;
-  margin-left: 15%;
-  margin-right: 15%;
-}
-
-@media screen and (max-width: 800px) {
-  .profile-content {
-    margin: revert;
-    width: 100%;
-  }
+  max-width: 56rem;
+  margin: 0 auto;
 }
 </style>

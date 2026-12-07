@@ -5,6 +5,7 @@ import DialogueInfo from '@/components/scenario/DialogueInfo.vue'
 import ScenarioTranslatedDialogue from '@/components/DialogueTranslated.vue'
 import DialogueCmdEntry from '@/components/scenario/DialogueCmdEntry.vue'
 import { symbolForScenarioUiDataDisplayType } from '@/tool/components/Scenario'
+import { mapDialogueTextColor } from '@/tool/Theme'
 
 const props = defineProps({
   dialogueLang: {
@@ -61,7 +62,7 @@ const scenarioDisplayMode = inject(symbolForScenarioUiDataDisplayType)!
       :content-original="dialogueContent"
       :content-original-lang="dialogueLang"
       :content-translated="dialogueContentTranslated"
-      :style="{ color: dialogueTextColor }"
+      :style="{ color: mapDialogueTextColor(dialogueTextColor) }"
     />
     <DialogueInfo
       :dialogue-selection-to-group="dialogueSelectionToGroup"
@@ -71,14 +72,16 @@ const scenarioDisplayMode = inject(symbolForScenarioUiDataDisplayType)!
   </td>
 </template>
 
-<style>
+<style scoped>
 .story-dialogue-option {
-  background-color: #f0f0f0;
+  background-color: var(--option-bg);
+  color: var(--option-text);
   text-align: right;
+  box-shadow: inset 3px 0 0 var(--option-accent);
 }
 
 .story-dialogue-option-content {
-  color: #383838;
-  text-align: center;
+  color: var(--option-text);
+  font-weight: 500;
 }
 </style>

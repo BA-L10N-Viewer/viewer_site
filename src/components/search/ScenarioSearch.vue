@@ -26,7 +26,6 @@ import { useSearchVars } from '@/stores/search'
 
 import PvSelect from 'primevue/select'
 import PvFluid from 'primevue/fluid'
-import PvDivider from 'primevue/divider'
 import CharacterSheet from '@/components/CharacterSheet.vue'
 import {
   DirectoryDataCommonFileIndexMomo,
@@ -660,18 +659,17 @@ watch(
 </script>
 
 <template>
-  <div v-if="!dataAllLoaded">
-    <h2>Loading...</h2>
+  <div v-if="!dataAllLoaded" class="search-loading">
+    <span class="pi pi-spin pi-spinner" /> Loading...
   </div>
   <div v-if="dataAllLoaded">
     <!-- h1 标题 -->
     <h1 class="search-h1">
-      <i class="pi pi-search"></i>
-      <span>&nbsp;&nbsp;<span v-html="i18n.t('search-h1')"></span></span>
+      <span v-html="i18n.t('search-h1')"></span>
     </h1>
 
     <!-- 选择 select -->
-    <div class="search-select-div">
+    <div class="search-select-div surface">
       <PvFluid class="pv-fluid">
         <span class="search-select-span-label">{{ $t('comp-search-scenario-select-1') }}</span>
         <PvSelect
@@ -769,8 +767,6 @@ watch(
       </PvFluid>
     </div>
 
-    <PvDivider />
-
     <!-- 显示结果 -->
     <div v-if="selectType === 'event'">
       <div v-loading="!dataSelectEventLoaded" :key="uiLang">
@@ -780,7 +776,7 @@ watch(
           :data-mt="dataMt.eventMetadata.value"
           v-if="selectEventName !== ''"
         />
-        <div :key="uiLang + '_' + selectEventName" class="search-event">
+        <div :key="uiLang + '_' + selectEventName" class="search-results-list search-event">
           <ScenarioSearchEntryEvent
             :data_no="idx + 1"
             :data="entry"
@@ -795,8 +791,10 @@ watch(
       <div v-loading="!dataSelectBondLoaded" :key="uiLang">
         <h2>{{ $t('comp-search-scenario-select-result') }}</h2>
         <template v-if="selectBondChar">
-          <CharacterSheet :is-mmt="false" :char-id="selectBondChar" />
-          <div :key="uiLang + '_' + selectBondChar">
+          <div class="bond-char-sheet">
+            <CharacterSheet :is-mmt="false" :char-id="selectBondChar" />
+          </div>
+          <div :key="uiLang + '_' + selectBondChar" class="search-results-list">
             <ScenarioSearchEntryBond
               :char_id="selectBondChar"
               :data_no="idx + 1"
@@ -816,15 +814,16 @@ watch(
         <ScenarioSearchChapterMetadata
           :data="selectMainVolumeMetadata"
           :data-mt="dataMt.mainVolumeMetadata.value"
+          :section-label="$t('comp-search-scenario-select-4').replace(/[:：]\s*$/, '')"
           v-if="selectMainVolumeMetadata"
         />
-        <br />
         <ScenarioSearchChapterMetadata
           :data="selectMainChapterMetadata"
           :data-mt="dataMt.mainChapterMetadata.value"
+          :section-label="$t('comp-search-scenario-select-5').replace(/[:：]\s*$/, '')"
           v-if="selectMainChapterMetadata"
         />
-        <div :key="uiLang + '_' + selectMainChapter">
+        <div :key="uiLang + '_' + selectMainChapter" class="search-results-list">
           <ScenarioSearchEntryEvent
             :data_no="idx + 1"
             :data="entry"
@@ -843,7 +842,7 @@ watch(
           :data-mt="dataMt.mainChapterMetadata.value"
           v-if="selectMainChapterMetadata"
         />
-        <div :key="uiLang + '_' + selectMainChapter">
+        <div :key="uiLang + '_' + selectMainChapter" class="search-results-list">
           <ScenarioSearchEntryEvent
             :data_no="idx + 1"
             :data="entry"
@@ -859,13 +858,31 @@ watch(
 
 <style scoped>
 .search-select-div {
-  width: 80%;
-  margin-left: 10%;
-  margin-right: 10%;
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto 2rem;
+  padding: 1rem 1.25rem;
+}
+
+.search-loading {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 3rem 0;
+}
+
+.search-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.bond-char-sheet {
+  margin-bottom: 1rem;
 }
 
 .search-event {
-  max-width: max(1200px, 80%);
+  max-width: 1200px;
 }
 
 @media screen and (max-width: 700px) {
@@ -874,9 +891,7 @@ watch(
   }
 
   .search-select-div {
-    width: 100%;
-    margin-left: 0;
-    margin-right: 0;
+    padding: 0.75rem;
   }
 }
 </style>

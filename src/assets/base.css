@@ -1,14 +1,9 @@
-@import 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100..900&family=Noto+Sans+KR:wght@100..900&family=Noto+Sans+SC:wght@100..900&family=Noto+Sans+TC:wght@100..900&family=Noto+Sans+Thai:wght@100..900&family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap';
-
 /* Blue Archive Color (SchaleDB, etc.) */
 :root {
   --color-ba-logo: #128afa;
   --color-ba-mmt: #f19eaa;
   --color-ba-stu-striker: #cc1a25;
   --color-ba-stu-special: #006bff;
-
-  /* --color-bs-* are from Bootstrap, see more below */
-  --color-bs-primary: #0d6efd;
 
   /* 移动端width */
   --js-mobile-width: 800px;
@@ -17,12 +12,16 @@
 
 /* Fonts */
 *:lang(zh_CN),
-*:lang(zh_cn) {
+*:lang(zh_cn),
+*:lang(zh-CN),
+*:lang(zh-Hans) {
   font-family: 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Helvetica Neue', Helvetica,
     Arial, sans-serif;
 }
 *:lang(zh_TW),
-*:lang(zh_tw) {
+*:lang(zh_tw),
+*:lang(zh-TW),
+*:lang(zh-Hant) {
   font-family: 'Noto Sans TC', 'Microsoft JhengHei UI', 'Microsoft YaHei', 'Helvetica Neue',
     Helvetica, Arial, sans-serif;
 }
@@ -46,11 +45,6 @@
 }
 *:lang(th) {
   font-family: 'Noto Sans Thai', sans-serif;
-}
-
-/* Bootstrap (partially adopted) */
-a {
-  color: var(--color-bs-primary);
 }
 
 /* Command */

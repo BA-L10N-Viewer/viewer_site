@@ -35,6 +35,7 @@ declare module 'vue' {
     DialogueMobileOption: typeof import('./src/components/scenario/mobile/DialogueMobileOption.vue')['default']
     DialogueMobileOther: typeof import('./src/components/scenario/mobile/DialogueMobileOther.vue')['default']
     DialogueTranslated: typeof import('./src/components/DialogueTranslated.vue')['default']
+    L10nFab: typeof import('./src/components/setting/L10nFab.vue')['default']
     MessageStudent: typeof import('./src/components/momotalk/MessageStudent.vue')['default']
     MessageStudentMobile: typeof import('./src/components/momotalk/MessageStudentMobile.vue')['default']
     MomotalkHeader: typeof import('./src/components/momotalk/MomotalkHeader.vue')['default']

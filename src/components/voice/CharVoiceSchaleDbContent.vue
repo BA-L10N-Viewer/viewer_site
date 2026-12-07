@@ -14,6 +14,7 @@ import type {
 
 import PvDataTable from 'primevue/datatable'
 import PvColumn from 'primevue/column'
+import PvTag from 'primevue/tag'
 import DialogueTranslated from '@/components/DialogueTranslated.vue'
 import { useWindowSize } from '@vueuse/core'
 import { MOBILE_WIDTH, NexonLangMapReverse, NexonLangMap } from '@/tool/Constant'
@@ -86,13 +87,12 @@ onMounted(async () => {
         <PvColumn
           field="TranscriptionLang"
           :header="i18n.t('comp-char-voice-lang-code')"
-          style="width: 6em"
+          style="width: 8rem; white-space: nowrap"
           v-if="!isMobile"
         />
         <PvColumn
           field="Transcription"
           :header="i18n.t('comp-char-voice-dialog-text')"
-          style="width: calc(100%)"
         >
           <template #body="slotProps">
             <PvTag severity="info" value="Info" v-if="isMobile">{{

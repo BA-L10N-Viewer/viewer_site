@@ -29,5 +29,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <component :is="allComps[setting.ui_lang]" />
+  <div class="prose-page">
+    <component :is="allComps[setting.ui_lang]" />
+  </div>
 </template>

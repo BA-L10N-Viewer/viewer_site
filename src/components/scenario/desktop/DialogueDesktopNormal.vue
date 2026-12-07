@@ -13,6 +13,7 @@ import { symbolForScenarioUiDataDisplayType } from '@/tool/components/Scenario'
 import { useSetting } from '@/stores/setting'
 import { useDialog } from 'primevue'
 import { useI18n } from 'vue-i18n'
+import { mapDialogueTextColor } from '@/tool/Theme'
 
 const props = defineProps({
   dialogueLang: {
@@ -129,6 +130,7 @@ function showCharacterDetailDialog() {
 <template>
   <td :lang="dialogueLang" class="scenario-speaker scenario-dialogue">
     <div
+      class="speaker-trigger"
       v-tooltip.hover.right="{
         value: dialogueCharacterNicknameDisplay,
         escape: false,
@@ -143,7 +145,7 @@ function showCharacterDetailDialog() {
         :content-original="dialogueCharacter"
         :content-translated="dialogueCharacterTranslated"
         :content-original-lang="dialogueLang"
-        :style="{ color: dialogueTextColor }"
+        :style="{ color: mapDialogueTextColor(dialogueTextColor) }"
       />
     </div>
   </td>
@@ -169,7 +171,7 @@ function showCharacterDetailDialog() {
       :content-original="dialogueContent"
       :content-original-lang="dialogueLang"
       :content-translated="dialogueContentTranslated"
-      :style="{ color: dialogueTextColor }"
+      :style="{ color: mapDialogueTextColor(dialogueTextColor) }"
     />
     <DialogueInfo
       :dialogue-selection-to-group="dialogueSelectionToGroup"
@@ -179,4 +181,14 @@ function showCharacterDetailDialog() {
   </td>
 </template>
 
-<style scoped></style>
+<style scoped>
+.speaker-trigger {
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.15s ease;
+}
+.speaker-trigger:hover {
+  background: var(--surface-hover);
+}
+</style>

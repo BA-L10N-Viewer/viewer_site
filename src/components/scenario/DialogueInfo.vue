@@ -1,5 +1,4 @@
 <script setup>
-import { defineProps } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import PvTag from 'primevue/tag'
@@ -55,48 +54,53 @@ function gotoBlueArchiveIo() {
     }
   }
 }
-
-const cssMarginLeftOfDialogueInfoQuickBtn =
-  props.dialogueSelectionGroup !== 0 || props.dialogueSelectionToGroup !== -1 ? '8px' : '0'
 </script>
 
 <template>
-  <div class="dialogue-info-tag">
-    <PvTag severity="secondary" v-if="dialogueSelectionGroup !== 0"
-      ><span lang="en" class="pv-tag">SeleGroup: {{ dialogueSelectionGroup }}</span></PvTag
-    >
-    <span v-if="dialogueSelectionGroup !== 0 && dialogueSelectionToGroup !== -1">&nbsp;</span>
-    <PvTag severity="secondary" v-if="dialogueSelectionToGroup !== -1"
-      ><span lang="en" class="pv-tag">SeleToGroup: {{ dialogueSelectionToGroup }}</span></PvTag
-    >
+  <div class="dialogue-info-bar">
+    <PvTag severity="secondary" v-if="dialogueSelectionGroup !== 0">
+      <span lang="en" class="pv-tag">SeleGroup: {{ dialogueSelectionGroup }}</span>
+    </PvTag>
+    <PvTag severity="secondary" v-if="dialogueSelectionToGroup !== -1">
+      <span lang="en" class="pv-tag">SeleToGroup: {{ dialogueSelectionToGroup }}</span>
+    </PvTag>
 
-    <div class="dialogue-info-quick-btn">
-      <PvButton
-        @click="gotoBlueArchiveIo"
-        severity="success"
-        rounded
-        size="small"
-        v-tooltip.top="i18n.t('comp-scenario-dialogue-info-btn-baio-popup')"
-      >
-        <img src="/assets/images/icon/blue_archive_io.webp" style="height: 1em" />
-      </PvButton>
-    </div>
+    <PvButton
+      @click="gotoBlueArchiveIo"
+      severity="secondary"
+      outlined
+      rounded
+      size="small"
+      class="baio-btn"
+      :aria-label="i18n.t('comp-scenario-dialogue-info-btn-baio-popup')"
+      v-tooltip.top="i18n.t('comp-scenario-dialogue-info-btn-baio-popup')"
+    >
+      <img src="/assets/images/icon/blue_archive_io.webp" alt="blue-archive.io" class="baio-icon" />
+    </PvButton>
   </div>
 </template>
 
 <style scoped>
-.dialogue-info-tag {
-  margin-top: 8px;
-  margin-right: 8px;
+.dialogue-info-bar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
 }
 
-.dialogue-info-quick-btn {
-  text-align: right;
-  display: inline-block;
-  margin-left: v-bind(cssMarginLeftOfDialogueInfoQuickBtn);
+.baio-btn {
+  padding: 0.25rem 0.45rem;
+}
+
+.baio-icon {
+  height: 1em;
+  width: auto;
+  display: block;
 }
 
 .pv-tag {
-  font-weight: normal;
+  font-weight: 500;
+  font-size: 0.75rem;
 }
 </style>

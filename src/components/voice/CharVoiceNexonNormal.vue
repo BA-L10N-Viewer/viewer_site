@@ -103,7 +103,7 @@ onMounted(async () => {
           <PvColumn
             field="CostumePos"
             :header="i18n.t('comp-char-voice-costume-id')"
-            style="width: 4em"
+            style="width: 6rem; white-space: nowrap"
           >
             <template #body="slotProps">
               {{ slotProps.data.CostumePos }}
@@ -112,13 +112,12 @@ onMounted(async () => {
           <PvColumn
             field="TranscriptionLang"
             :header="i18n.t('comp-char-voice-lang-code')"
-            style="width: 6em"
+            style="width: 8rem; white-space: nowrap"
             v-if="!isMobile"
           />
           <PvColumn
             field="Transcription"
             :header="i18n.t('comp-char-voice-dialog-text')"
-            style="width: calc(100% - 12em - 5%)"
           >
             <template #body="slotProps">
               <PvTag severity="info" value="Info" v-if="isMobile">{{

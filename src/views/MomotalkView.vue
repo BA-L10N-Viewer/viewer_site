@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import StoryI18nSetting from '@/components/setting/StoryI18nSetting.vue'
+import L10nFab from '@/components/setting/L10nFab.vue'
 import { nextTick, onBeforeUnmount, onMounted, provide, type Ref, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { httpGetJsonAsync } from '@/tool/HttpRequest'
@@ -19,8 +19,6 @@ import { mtI18nLangStats } from '@/tool/ConstantComputed'
 import type { MlForMomotalk } from '@/types/MachineTranslation'
 import { mtPiniaWatchCallback, symbolForMomotalkMtData } from '@/tool/translate/MtUtils'
 
-import PvButton from 'primevue/button'
-import PvDialog from 'primevue/dialog'
 import PvDivider from 'primevue/divider'
 import PvAccordion from 'primevue/accordion'
 import PvAccordionPanel from 'primevue/accordionpanel'
@@ -38,7 +36,6 @@ import { allLangcodeOfSchaleDbBySiteUiLang } from '@/tool/Constant'
 import { clearMmtMt, initMmtMt, updateMmtMt } from '@/script/MomotalkViewMt'
 import { scrollToDesignatedElement } from '@/tool/UtilsPage'
 
-const showI18nSettingDialog = ref(false)
 const route = useRoute()
 const setting = useSetting()
 const i18n = useI18n()
@@ -166,29 +163,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="isLoading">
-    <h2>Loading...</h2>
+  <div v-if="isLoading" class="loading-inline">
+    <span class="pi pi-spin pi-spinner" /> Loading...
   </div>
-  <div v-if="!isLoading">
-    <Teleport to="body">
-      <div style="position: fixed; right: 5%; bottom: 10%">
-        <PvButton severity="secondary" rounded @click="showI18nSettingDialog = true">
-          <span class="pi pi-globe" style="color: var(--color-ba-logo)" />
-          <span>L10N</span>
-        </PvButton>
-      </div>
-
-      <PvDialog
-        v-model:visible="showI18nSettingDialog"
-        modal
-        :closable="true"
-        :draggable="false"
-        :dismissableMask="true"
-        style="width: 90%"
-      >
-        <StoryI18nSetting />
-      </PvDialog>
-    </Teleport>
+  <div v-else>
+    <L10nFab />
 
     <h1 class="view-h1">{{ $t('view-mmt-h1') }}</h1>
     <CharacterSheet :is-mmt="true" :char-id="String(route.params.charId)" />
@@ -197,7 +176,7 @@ onBeforeUnmount(() => {
     <PvAccordion :value="mmtStatus" multiple>
       <PvAccordionPanel v-for="(data, index) in mmtData" :key="index" :value="index">
         <PvAccordionHeader :id="`mmt-story-h2-title-${index}`">
-          <div style="text-align: left; color: black; font-size: 1.2em">
+          <div class="mmt-accordion-head">
             <MomotalkHeader
               :data_no="index"
               :data_mmtid="data.BondScenarioId"
@@ -205,13 +184,10 @@ onBeforeUnmount(() => {
               :data_l10n_mt="listMlMmtTitle[data.BondScenarioId]"
               :is_l2d="data.BondScenarioId === bondL2dData[String(charId)]"
             />
-            <span>&nbsp;&nbsp;</span>
           </div>
         </PvAccordionHeader>
         <PvAccordionContent>
-          <div style="color: black">
-            <MomotalkUi :data_charname="charName" :data_data="data" :mmt_entry_pos="index" />
-          </div>
+          <MomotalkUi :data_charname="charName" :data_data="data" :mmt_entry_pos="index" />
         </PvAccordionContent>
       </PvAccordionPanel>
     </PvAccordion>
@@ -219,7 +195,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.btn-view-story {
-  text-decoration-line: none;
+.mmt-accordion-head {
+  text-align: left;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5;
+  padding-right: 0.75rem;
 }
 </style>

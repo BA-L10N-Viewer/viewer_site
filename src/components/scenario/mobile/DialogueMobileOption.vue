@@ -16,6 +16,7 @@ import type { MlForScenario } from '@/types/MachineTranslation'
 import { symbolForScenarioMtData } from '@/tool/translate/MtUtils'
 import DialogueCmdEntry from '@/components/scenario/DialogueCmdEntry.vue'
 import { symbolForScenarioUiDataDisplayType } from '@/tool/components/Scenario'
+import { mapDialogueTextColor } from '@/tool/Theme'
 
 const props = defineProps({
   dialogueContent: {
@@ -75,7 +76,7 @@ const scenarioDisplayMode = inject(symbolForScenarioUiDataDisplayType)!
             :content-translated="
               ML_table[i18nLangAll[langIdx]].get(String(entry_pos))?.['dialogue'] || ''
             "
-            :style="{ color: dialogueTextColor }"
+            :style="{ color: mapDialogueTextColor(dialogueTextColor) }"
             :is_after_br="true"
           />
         </span>
@@ -92,12 +93,14 @@ const scenarioDisplayMode = inject(symbolForScenarioUiDataDisplayType)!
 
 <style scoped>
 .story-dialogue-option {
-  background-color: #f0f0f0;
+  background-color: var(--option-bg);
+  color: var(--option-text);
   text-align: right;
+  box-shadow: inset 3px 0 0 var(--option-accent);
 }
 
 .story-dialogue-option-content {
-  color: #383838;
-  text-align: center;
+  color: var(--option-text);
+  font-weight: 500;
 }
 </style>
