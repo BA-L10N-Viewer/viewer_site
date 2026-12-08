@@ -34,16 +34,11 @@ import type { MtServiceName } from '@/tool/translate/MtDispatcher'
 import { AsyncTaskPool } from '@/tool/AsyncTaskPool'
 import { allLangcodeOfSchaleDbBySiteUiLang, SiteUiLang } from '@/tool/Constant'
 
-import PvTabs from 'primevue/tabs'
-import PvTabList from 'primevue/tablist'
-import PvTab from 'primevue/tab'
-import PvTabPanels from 'primevue/tabpanels'
-import PvTabPanel from 'primevue/tabpanel'
-import PvDivider from 'primevue/divider'
+import PvSelectButton from 'primevue/selectbutton'
 import PvInputText from 'primevue/inputtext'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
-import CharacterSheet from '@/components/CharacterSheet.vue'
+import CharHeaderCard from '@/components/common/CharHeaderCard.vue'
 import LangToolbar from '@/components/setting/LangToolbar.vue'
 import {
   DirectoryDataCommonFileIndexNpc,
@@ -67,6 +62,11 @@ const isLoading = ref(true)
 const voiceFilterQuery = ref('')
 const nexonMaxCostumes = ref(1)
 const selectedCostume = ref<CostumeFilterValue>(0)
+
+const sourceOptions = computed(() => [
+  { label: i18n.t('char-voice-ui-select-source-nexon'), value: 'nexon' },
+  { label: i18n.t('char-voice-ui-select-source-schaledb'), value: 'schaledb' }
+])
 
 const costumeOptions = computed<{ label: string; value: CostumeFilterValue }[]>(() => {
   const opts: { label: string; value: CostumeFilterValue }[] = []
@@ -263,8 +263,7 @@ onMounted(() => {
     <span class="pi pi-spin pi-spinner" /> Loading...
   </div>
   <div v-if="!isLoading" class="char-voice-page">
-    <CharacterSheet :is-mmt="false" :char-id="charId" />
-    <PvDivider />
+    <CharHeaderCard :char-id="charId" current="voice" />
 
     <LangToolbar :show-layout-toggle="true" :show-mt="true" />
 
@@ -293,6 +292,17 @@ onMounted(() => {
             </button>
           </div>
 
+          <PvSelectButton
+            v-model="setting.char_voice_data_source"
+            class="voice-source-switch"
+            size="small"
+            :allow-empty="false"
+            :options="sourceOptions"
+            option-label="label"
+            option-value="value"
+            :aria-label="$t('voice-source-label')"
+          />
+
           <div
             v-if="setting.char_voice_data_source === 'nexon' && nexonMaxCostumes > 1"
             class="voice-costume-bar"
@@ -314,33 +324,22 @@ onMounted(() => {
           </div>
         </div>
 
-        <KeepAlive>
-          <PvTabs v-model:value="setting.char_voice_data_source">
-            <PvTabList>
-              <PvTab value="nexon">{{ i18n.t('char-voice-ui-select-source-nexon') }}</PvTab>
-              <PvTab value="schaledb">{{ i18n.t('char-voice-ui-select-source-schaledb') }}</PvTab>
-            </PvTabList>
-            <PvTabPanels>
-              <PvTabPanel value="nexon">
-                <component
-                  :is="CharVoiceNexonUi"
-                  :dataVoice="dataVoiceNexon"
-                  :dataVoiceMt="dataMtVoiceNexon"
-                  :filterQuery="voiceFilterQuery"
-                  :costumeFilter="selectedCostume"
-                />
-              </PvTabPanel>
-              <PvTabPanel value="schaledb">
-                <component
-                  :is="CharVoiceSchaleDbUi"
-                  :dataVoice="dataVoiceSdb"
-                  :dataVoiceMt="dataMtVoiceSdb"
-                  :filterQuery="voiceFilterQuery"
-                />
-              </PvTabPanel>
-            </PvTabPanels>
-          </PvTabs>
-        </KeepAlive>
+        <div class="voice-body">
+          <CharVoiceNexonUi
+            v-show="setting.char_voice_data_source === 'nexon'"
+            :dataVoice="dataVoiceNexon"
+            :dataVoiceMt="dataMtVoiceNexon"
+            :filterQuery="voiceFilterQuery"
+            :costumeFilter="selectedCostume"
+          />
+          <CharVoiceSchaleDbUi
+            v-show="setting.char_voice_data_source === 'schaledb'"
+            :dataVoice="dataVoiceSdb"
+            :dataVoiceMt="dataMtVoiceSdb"
+            :filterQuery="voiceFilterQuery"
+          />
+        </div>
+
       </div>
     </div>
   </div>
@@ -348,7 +347,19 @@ onMounted(() => {
 
 <style scoped>
 .voice-tabs-shell {
-  overflow: hidden;
+  overflow: clip;
+}
+
+.voice-body {
+  padding: 0.25rem 0.5rem 0.5rem;
+}
+
+@media (min-width: 900px) {
+  .voice-toolbar-bar {
+    position: sticky;
+    top: var(--app-header-height, 3.5rem);
+    z-index: 5;
+  }
 }
 
 .voice-toolbar-bar {

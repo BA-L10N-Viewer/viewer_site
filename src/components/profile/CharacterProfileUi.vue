@@ -278,7 +278,7 @@ const profileSections = computed<ProfileSectionBlock[]>(() => {
     <span>{{ $t('profile-load-error', { id: charId }) }}</span>
   </div>
   <div v-else class="profile-ui">
-    <section class="profile-hero surface">
+    <aside class="profile-hero surface">
       <div class="profile-hero-visual">
         <img
           class="profile-portrait"
@@ -334,28 +334,38 @@ const profileSections = computed<ProfileSectionBlock[]>(() => {
           </RouterLink>
         </div>
       </div>
-    </section>
+    </aside>
 
-    <LangToolbar :show-layout-toggle="true" :show-mt="true" />
+    <div class="profile-main">
+      <LangToolbar :show-layout-toggle="true" :show-mt="true" />
 
-    <div class="profile-sections">
-      <CharProfileSection
-        v-for="section in profileSections"
-        :key="section.key"
-        :title="section.title"
-        :icon="section.icon"
-        :fields="section.fields"
-        :langs="displayLangs"
-      />
+      <div class="profile-sections">
+        <CharProfileSection
+          v-for="section in profileSections"
+          :key="section.key"
+          :title="section.title"
+          :icon="section.icon"
+          :fields="section.fields"
+          :langs="displayLangs"
+        />
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 .profile-ui {
+  display: grid;
+  grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.profile-main {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  min-width: 0;
 }
 
 .profile-error {
@@ -368,11 +378,14 @@ const profileSections = computed<ProfileSectionBlock[]>(() => {
 }
 
 .profile-hero {
-  display: grid;
-  grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr);
-  gap: 1.5rem;
-  padding: 1.25rem;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  position: sticky;
+  top: var(--app-header-height, 3.5rem);
+  max-height: calc(100vh - var(--app-header-height, 3.5rem) - 1rem);
+  overflow-y: auto;
 }
 
 .profile-hero-visual {
@@ -512,11 +525,18 @@ const profileSections = computed<ProfileSectionBlock[]>(() => {
   gap: 1rem;
 }
 
-@media screen and (max-width: 720px) {
-  .profile-hero {
+@media screen and (max-width: 900px) {
+  .profile-ui {
     grid-template-columns: 1fr;
-    gap: 1rem;
   }
+  .profile-hero {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media screen and (max-width: 720px) {
   .profile-portrait {
     max-height: 15rem;
   }

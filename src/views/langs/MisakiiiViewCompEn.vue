@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import PvMessage from 'primevue/message'
-import CharacterSheet from '@/components/CharacterSheet.vue'
+import CharHeaderCard from '@/components/common/CharHeaderCard.vue'
 </script>
 
 <template>
@@ -13,7 +13,7 @@ import CharacterSheet from '@/components/CharacterSheet.vue'
     >
   </PvMessage>
   <br />
-  <CharacterSheet :is-mmt="false" char-id="10041" />
+  <CharHeaderCard char-id="10041" current="profile" />
   <p>
     Oh wow, wasn't really expecting that you'd be actually curious enough to click on that link. Now
     that you're here, maybe you can take a rest and hear me rambling for a while before continuing

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import PvMessage from 'primevue/message'
-import CharacterSheet from '@/components/CharacterSheet.vue'
+import CharHeaderCard from '@/components/common/CharHeaderCard.vue'
 </script>
 
 <template>
@@ -23,7 +23,7 @@ import CharacterSheet from '@/components/CharacterSheet.vue'
     >
   </PvMessage>
   <br />
-  <CharacterSheet :is-mmt="false" char-id="10041" />
+  <CharHeaderCard char-id="10041" current="profile" />
   <p>
     哇，真没想到你居然真的会好奇到愿意点开那个链接。那既然你已经在这了，也许你可以坐和放宽一下，听我瞎鸡儿扯一点东西，然后再继续工作吧？当然了，你也可以随时返回到上一页继续。
   </p>

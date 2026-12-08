@@ -113,7 +113,7 @@ const isMtInProgress = inject(symbolForMtProgressBool) ?? ref(false)
 <style scoped>
 .related-nav {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.75rem;
   margin: 1.25rem 0;
 }
@@ -122,8 +122,10 @@ const isMtInProgress = inject(symbolForMtProgressBool) ?? ref(false)
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  min-width: 0;
   padding: 0.875rem 1rem;
   color: var(--text-color);
+  overflow-wrap: break-word;
   transition: border-color 0.15s ease;
 }
 

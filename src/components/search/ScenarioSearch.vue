@@ -5,7 +5,7 @@ import ScenarioSearchEntryBond from '@/components/search/ScenarioSearchEntryBond
 import ScenarioSearchEntryEvent from '@/components/search/ScenarioSearchEntryEvent.vue'
 import ScenarioSearchChapterMetadata from '@/components/search/ScenarioSearchChapterMetadata.vue'
 import LangToolbar from '@/components/setting/LangToolbar.vue'
-import CharacterSheet from '@/components/CharacterSheet.vue'
+import CharHeaderCard from '@/components/common/CharHeaderCard.vue'
 import { getNexonL10nDataFlattened, isMissingL10nText } from '@/tool/StoryTool'
 import { activeLangs } from '@/tool/ConstantComputed'
 import { useI18n } from 'vue-i18n'
@@ -258,7 +258,11 @@ function clearMainData() {
 function loadMainMainData1() {
   const data = dataMainIndexManifest['main']
   dataSelectMainCurrIndex1.value = data.map((entry, idx) => ({
-    label: `${idx + 1}: ${getNexonL10nDataFlattened(dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[entry.name]], activeLangs.value, '/')}`,
+    label: getNexonL10nDataFlattened(
+      dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[entry.name]],
+      activeLangs.value,
+      '/'
+    ),
     value: String(idx)
   }))
   dataSelectMainCurrLoaded.value = true
@@ -304,7 +308,7 @@ function loadMainOtherData() {
   ] as IndexManifestScenarioChildEntry[]
   if (!Array.isArray(data)) return
   dataSelectMainCurrIndex2.value = data.map((entry, idx) => ({
-    label: `${idx + 1}: ${getNexonL10nDataFlattened(dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[entry.name]], activeLangs.value, '/')}`,
+    label: `${String(idx + 1).padStart(2, '0')}: ${getNexonL10nDataFlattened(dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[entry.name]], activeLangs.value, '/')}`,
     value: String(idx)
   }))
   dataSelectMainCurrLoaded.value = true
@@ -883,7 +887,7 @@ watch(
       <!-- BOND -->
       <div v-else-if="selectType === 'bond'">
         <div class="bond-char-sheet">
-          <CharacterSheet :is-mmt="false" :char-id="selectBondChar" />
+          <CharHeaderCard :char-id="selectBondChar" />
         </div>
         <div class="search-results-grid">
           <ScenarioSearchEntryBond

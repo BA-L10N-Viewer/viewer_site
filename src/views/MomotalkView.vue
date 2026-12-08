@@ -18,12 +18,11 @@ import { useSetting } from '@/stores/setting'
 import type { MlForMomotalk } from '@/types/MachineTranslation'
 import { mtCommandWatchCallback, symbolForMomotalkMtData } from '@/tool/translate/MtUtils'
 
-import PvDivider from 'primevue/divider'
 import PvAccordion from 'primevue/accordion'
 import PvAccordionPanel from 'primevue/accordionpanel'
 import PvAccordionHeader from 'primevue/accordionheader'
 import PvAccordionContent from 'primevue/accordioncontent'
-import CharacterSheet from '@/components/CharacterSheet.vue'
+import CharHeaderCard from '@/components/common/CharHeaderCard.vue'
 import {
   DirectoryDataCommonFileIndexMomoL2d,
   DirectoryDataCommonFileIndexStu,
@@ -170,8 +169,7 @@ onBeforeUnmount(() => {
   </div>
   <div v-else>
     <h1 class="view-h1">{{ $t('view-mmt-h1') }}</h1>
-    <CharacterSheet :is-mmt="true" :char-id="String(route.params.charId)" />
-    <PvDivider />
+    <CharHeaderCard :char-id="String(route.params.charId)" current="momotalk" />
 
     <LangToolbar :show-layout-toggle="false" :show-mt="true" />
 

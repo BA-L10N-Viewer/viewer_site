@@ -56,8 +56,7 @@ import {
 
 import PvPaginator from 'primevue/paginator'
 import { getScenarioExtraDataById, getScenarioI18nContent } from '@/tool/StoryTool'
-import ScenarioSheet from '@/components/scenario/ScenarioSheet.vue'
-import PvDivider from 'primevue/divider'
+import ScenarioHeaderCard from '@/components/scenario/ScenarioHeaderCard.vue'
 import {
   getScenarioDataStatus,
   inferScenarioMainCategoryById,
@@ -548,8 +547,7 @@ onBeforeRouteUpdate(async (to, from) => {
     <span>Story {{ scenarioID }} could not be loaded.</span>
   </div>
   <div v-else>
-    <h2 class="section-subtitle">{{ $t('comp-scenario-datasheet-name') }}</h2>
-    <ScenarioSheet
+    <ScenarioHeaderCard
       :scenario-desc="scenarioNameDesc[1]"
       :scenario-name="scenarioNameDesc[0]"
       :scenario-desc-mt="scenarioNameDescMt[1]"
@@ -558,7 +556,6 @@ onBeforeRouteUpdate(async (to, from) => {
       :parent-data="scenarioParentData"
       :data-status="getScenarioDataStatus(scenarioDataText[0].Message)"
     />
-    <PvDivider />
 
     <div v-if="mmtCharId !== -1 && mmtDataCurrEntry" class="mmt-inplace-box surface">
       <p class="mmt-inplace-tip">{{ $t('comp-scenario-mmt-p-tip') }}</p>
