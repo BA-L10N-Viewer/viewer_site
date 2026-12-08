@@ -2,7 +2,7 @@
   <h1>免責宣告 / Disclaimer</h1>
   <p>
     本站與<span lang="ja">ブルーアーカイブ</span>（<span lang="en">Blue Archive</span>、<span
-      lang="zh_CN"
+      lang="zh-TW"
       >蔚藍檔案</span
     >）、Yostar、Nexon與Nexon Games沒有任何形式關聯。
   </p>

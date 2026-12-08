@@ -2,9 +2,10 @@
 import { useSetting } from '@/stores/setting'
 import { computed, onBeforeUnmount, onMounted, provide, ref, type Ref, watch } from 'vue'
 import {
-  i18nDesktopLoopIdx,
   MOBILE_WIDTH,
   MOBILE_WIDTH_WIDER,
+  NexonLangLabelKey,
+  NexonLangShortLabel,
   paginationScenarioControl,
   SiteUiLang
 } from '@/tool/Constant'
@@ -35,9 +36,10 @@ import {
 } from '@/types/OutsourcedData'
 import { useI18nTlControl } from '@/stores/i18nTlControl'
 import {
-  i18nLangAll,
-  mtI18nLangStats,
-  numberOfSelectedLangForDesktop
+  activeLangs,
+  effectiveScenarioLayout,
+  primaryLang,
+  referenceLangs
 } from '@/tool/ConstantComputed'
 import { chunk } from 'lodash'
 import {
@@ -46,7 +48,7 @@ import {
   type NexonL10nDataMlDataEntry
 } from '@/types/MachineTranslation'
 import {
-  mtPiniaWatchCallback,
+  mtCommandWatchCallback,
   symbolForMomotalkMtData,
   symbolForMtProgressBool,
   symbolForScenarioMtData
@@ -81,6 +83,7 @@ import PvSelectButton from 'primevue/selectbutton'
 import PvMessage from 'primevue/message'
 import PvButton from 'primevue/button'
 import MomotalkUi from '@/components/MomotalkUi.vue'
+import LangToolbar from '@/components/setting/LangToolbar.vue'
 import { createDictionaryWithDefault } from '@/tool/Utils'
 import {
   getScenarioDataEntryCharName,
@@ -93,7 +96,6 @@ import {
 const setting = useSetting()
 const i18n = useI18n()
 const router = useRoute()
-const screenWidth = useWindowSize().width
 
 const scenarioDisplayMode = ref(setting.scenario_display_mode)
 
@@ -386,36 +388,27 @@ function initMlData(initMmt: boolean = false) {
   )
 }
 
-watch(mtI18nLangStats, async (newValue) => {
-  await mtPiniaWatchCallback(
-    newValue,
-    updateMlTranslation,
-    (lang: NexonL10nDataLangOfUi) => {
-      clearMlTranslation(lang as NexonL10nDataLang)
-    },
-    mtControl.pinia.setStatusToComplete
-  )
-})
+watch(
+  () => mtControl.pinia.command,
+  async (cmd) => {
+    await mtCommandWatchCallback(
+      cmd,
+      updateMlTranslation,
+      clearMlTranslation,
+      mtControl.pinia.markComplete
+    )
+  }
+)
 
 provide(symbolForScenarioMtData, tableDialogueTranslated)
 provide(symbolForMomotalkMtData, tableMmtTranslated)
 provide(symbolForMtProgressBool, mtControl.inProgress)
 // -------------------------------------------------------------
 
-// --------------------- TABLE CSS WIDTH ---------------------
-// 控制table的width
-const isMobile = computed(() => screenWidth.value < MOBILE_WIDTH_WIDER || setting.ui_force_mobile)
-const cssWidthForThOfChar = '6em'
-const cssWidthForThOfContent = computed(() => {
-  if (isMobile.value) return '100% - calc(6em)'
-  else {
-    const currLangCount = numberOfSelectedLangForDesktop.value
-    if (currLangCount !== 0)
-      return `calc(${Math.floor(100 / currLangCount)}vw - ${cssWidthForThOfChar})`
-    else return '100%'
-  }
+const parallelTableMinWidth = computed(() => {
+  const count = activeLangs.value.length
+  return `calc(7.5rem + ${count} * 14rem)`
 })
-// -------------------------------------------------------------
 
 const titleChanger = ref<() => void>(() => {})
 
@@ -489,12 +482,12 @@ onMounted(async () => {
   initPagination()
 
   titleChanger.value = watch(
-    () => [setting.ui_lang, scenarioID.value, scenarioNameDesc.value[0]],
+    () => [setting.ui_lang, scenarioID.value, scenarioNameDesc.value[0], activeLangs.value],
     (newValue) => {
       changeAppPageTitle(
         i18n.t(AppPageCategoryToI18nCode['scenario']),
         newValue[2] as NexonL10nData,
-        i18nLangAll.value
+        activeLangs.value
       )
     },
     { immediate: true, flush: 'post' }
@@ -584,6 +577,7 @@ onBeforeRouteUpdate(async (to, from) => {
             :data_data="mmtDataCurrEntry"
             :data_charname="bondStuInfo[String(mmtCharId)].Name"
             :mmt_entry_pos="mmtDataCurrPos"
+            :char_id="mmtCharId"
           />
         </template>
       </PvInplace>
@@ -617,46 +611,64 @@ onBeforeRouteUpdate(async (to, from) => {
       info-pos="top"
     />
     <a ref="htmlAnchorMainTableTop"></a>
+    <LangToolbar :show-layout-toggle="true" :show-mt="true" />
     <div class="dialogue-table-wrap">
       <table
-        class="momotalk-table"
-        v-if="screenWidth >= MOBILE_WIDTH_WIDER && !setting.ui_force_mobile"
         id="scnario-main-table"
+        class="momotalk-table"
+        :class="
+          effectiveScenarioLayout === 'parallel'
+            ? 'scenario-table-parallel'
+            : 'scenario-table-stacked'
+        "
       >
+        <colgroup v-if="effectiveScenarioLayout === 'parallel'">
+          <col class="col-speaker" />
+          <col v-for="lang in activeLangs" :key="lang" class="col-lang" />
+        </colgroup>
         <thead>
-          <tr>
-            <template v-for="idx in i18nDesktopLoopIdx" :key="idx">
-              <template v-if="(i18nLangAll[idx] as string) !== 'null'">
-                <th scope="col">{{ $t('comp-mmt-ui-table-th-speaker') }}</th>
-                <th scope="col">{{ $t(`comp-mmt-ui-table-th-l${idx + 1}`) }}</th>
-              </template>
-            </template>
+          <tr v-if="effectiveScenarioLayout === 'parallel'">
+            <th scope="col" class="th-speaker">{{ $t('comp-mmt-ui-table-th-speaker') }}</th>
+            <th
+              v-for="(lang, idx) in activeLangs"
+              :key="lang"
+              scope="col"
+              class="th-lang"
+              :class="{ 'th-lang-primary': idx === 0 }"
+            >
+              <span class="th-lang-inner">
+                <span v-if="idx === 0" class="pi pi-star-fill th-lang-star" aria-hidden="true" />
+                <span class="th-lang-chip">{{ NexonLangShortLabel[lang] }}</span>
+                <span>{{ $t(NexonLangLabelKey[lang]) }}</span>
+              </span>
+            </th>
+          </tr>
+          <tr v-else>
+            <th scope="col" class="th-speaker">{{ $t('comp-mmt-ui-table-th-speaker') }}</th>
+            <th scope="col" class="th-stacked-content">
+              <span class="th-lang-inner">
+                <span class="pi pi-star-fill th-lang-star" aria-hidden="true" />
+                <span>{{ $t(NexonLangLabelKey[primaryLang]) }}</span>
+                <template v-if="referenceLangs.length">
+                  <span class="th-ref-sep">+</span>
+                  <span v-for="lang in referenceLangs" :key="lang" class="th-lang-chip">
+                    {{ NexonLangShortLabel[lang] }}
+                  </span>
+                </template>
+              </span>
+            </th>
           </tr>
         </thead>
-        <ScenarioDialogue
-          :data_type="entry.DataType"
-          :data_char="getScenarioDataEntryCharName(entry)"
-          :data_dialog="entry"
-          :entry_pos="entry.ActualPos"
-          :key="idx"
-          v-for="(entry, idx) in pagination_data_curr[pagination_currPage_curr - 1]"
-        />
-      </table>
-      <table class="momotalk-table" v-else id="scnario-main-table">
-        <thead>
-          <tr>
-            <th scope="col">{{ $t('comp-mmt-ui-table-th-speaker') }}</th>
-            <th scope="col">{{ $t('comp-mmt-ui-table-th-l4') }}</th>
-          </tr>
-        </thead>
-        <ScenarioDialogue
-          :data_type="entry.DataType"
-          :data_char="getScenarioDataEntryCharName(entry)"
-          :data_dialog="entry"
-          :entry_pos="entry.ActualPos"
-          :key="idx"
-          v-for="(entry, idx) in pagination_data_curr[pagination_currPage_curr - 1]"
-        />
+        <tbody>
+          <ScenarioDialogue
+            v-for="(entry, idx) in pagination_data_curr[pagination_currPage_curr - 1]"
+            :key="`${entry.ActualPos}-${idx}`"
+            :data_type="entry.DataType"
+            :data_char="getScenarioDataEntryCharName(entry)"
+            :data_dialog="entry"
+            :entry_pos="entry.ActualPos"
+          />
+        </tbody>
       </table>
     </div>
 
@@ -761,11 +773,65 @@ onBeforeRouteUpdate(async (to, from) => {
   margin: 1rem 0;
 }
 
-.momotalk-table th:nth-child(odd) {
-  width: v-bind(cssWidthForThOfChar);
+.scenario-table-parallel {
+  table-layout: fixed;
+  width: 100%;
+  min-width: v-bind(parallelTableMinWidth);
 }
 
-.momotalk-table th:nth-child(even) {
-  width: v-bind(cssWidthForThOfContent);
+.scenario-table-parallel .col-speaker {
+  width: 7.5rem;
+}
+
+.scenario-table-parallel :deep(video) {
+  max-width: 100%;
+  height: auto;
+}
+
+.th-speaker {
+  width: 7.5rem;
+  min-width: 6.5rem;
+  text-align: center !important;
+}
+
+.scenario-table-parallel .th-lang {
+  color: var(--text-strong) !important;
+}
+
+.th-lang-inner {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.th-lang-star {
+  font-size: 0.7rem;
+  color: var(--p-primary-500);
+}
+
+.th-lang-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: var(--ml-chip-bg);
+  border: 1px solid var(--ml-chip-border);
+  color: var(--ml-chip-text);
+  white-space: nowrap;
+}
+
+.th-ref-sep {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+@media (max-width: 640px) {
+  .th-speaker {
+    width: 5.5rem;
+    min-width: 5rem;
+  }
 }
 </style>

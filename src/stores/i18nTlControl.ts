@@ -1,51 +1,69 @@
 import { defineStore } from 'pinia'
 import type { MlProgressInfo } from '@/types/MachineTranslation'
+import { NexonL10nDataLang } from '@/types/OutsourcedData'
+
+export type MtTaskAction = 'translate' | 'clear'
+export type MtLangStatus = 'idle' | 'translating' | 'clearing' | 'done'
+
+export interface MtCommand {
+  seq: number
+  action: MtTaskAction
+  lang: NexonL10nDataLang
+}
+
+function createInitialLangStatus(): Record<NexonL10nDataLang, MtLangStatus> {
+  return Object.fromEntries(
+    NexonL10nDataLang.map((lang) => [lang, 'idle'])
+  ) as Record<NexonL10nDataLang, MtLangStatus>
+}
 
 export const useI18nTlControl = defineStore('I18nTlControl', {
-  state: () => {
-    return {
-      i18n_l1: 'init',
-      i18n_l2: 'init',
-      i18n_l3: 'init',
-      i18n_l4: 'init',
-      i18n_l5: 'init',
-      progress: { completed: -1, total: -1 } as MlProgressInfo
-    }
+  state: () => ({
+    command: null as MtCommand | null,
+    commandSeq: 0,
+    activeAction: null as MtTaskAction | null,
+    activeLang: null as NexonL10nDataLang | null,
+    langStatus: createInitialLangStatus(),
+    progress: { completed: -1, total: -1 } as MlProgressInfo
+  }),
+  getters: {
+    isBusy: (state) => state.activeAction !== null
   },
   actions: {
-    /* 源文本语言切换/重新翻译 */
-    setStatusTranslate(id: string) {
-      const status = `t,${new Date()}`
-      this._setStatus(id, status)
+    requestTranslate(lang: NexonL10nDataLang) {
+      if (this.activeAction !== null) return
+      this.commandSeq += 1
+      this.activeAction = 'translate'
+      this.activeLang = lang
+      this.langStatus[lang] = 'translating'
+      this.progress = { completed: 0, total: 0 }
+      this.command = { seq: this.commandSeq, action: 'translate', lang }
     },
-    setStatusClear(id: string) {
-      const status = `c,${new Date()}`
-      this._setStatus(id, status)
+    requestClear(lang: NexonL10nDataLang) {
+      if (this.activeAction !== null) return
+      this.commandSeq += 1
+      this.activeAction = 'clear'
+      this.activeLang = lang
+      this.langStatus[lang] = 'clearing'
+      this.command = { seq: this.commandSeq, action: 'clear', lang }
     },
-    setStatusToComplete(id: string) {
-      const status = `f,${new Date()}`
-      this._setStatus(id, status)
-    },
-    _setStatus(id: string, status: string) {
-      if (id === 'i18n_l1') this.i18n_l1 = status
-      else if (id === 'i18n_l2') this.i18n_l2 = status
-      else if (id === 'i18n_l3') this.i18n_l3 = status
-      else if (id === 'i18n_l4') this.i18n_l4 = status
-      else if (id === 'i18n_l5') this.i18n_l5 = status
-      else throw new Error('Invalid variable id')
+    markComplete(lang: NexonL10nDataLang, action?: MtTaskAction) {
+      this.langStatus[lang] = action === 'translate' ? 'done' : 'idle'
+      if (this.activeLang === lang) {
+        this.activeAction = null
+        this.activeLang = null
+      }
+      this.command = null
     },
     initAll() {
-      this.i18n_l1 = 'init'
-      this.i18n_l2 = 'init'
-      this.i18n_l3 = 'init'
-      this.i18n_l4 = 'init'
-      this.i18n_l5 = 'init'
-      this.progress.completed = -1
-      this.progress.total = -1
+      this.command = null
+      this.activeAction = null
+      this.activeLang = null
+      this.langStatus = createInitialLangStatus()
+      this.progress = { completed: -1, total: -1 }
     },
     updateProgress(completed: number, total: number) {
-      this.progress.completed = completed
-      this.progress.total = total
+      this.progress = { completed, total }
     }
   }
 })

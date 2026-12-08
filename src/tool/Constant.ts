@@ -1,7 +1,6 @@
 import type {
   NexonL10nData,
   NexonL10nDataLang,
-  NexonL10nDataLangOfUi,
   SchaleDbL10nDataLang
 } from '@/types/OutsourcedData'
 import type { MtServiceName } from '@/tool/translate/MtDispatcher'
@@ -32,19 +31,23 @@ export const searchCascaderModeOptions = [
   }
 ]
 
+export function toBcp47Lang(lang: string): string {
+  return lang ? lang.replace(/_/g, '-') : ''
+}
+
 export const NexonLangMap: Record<string, string> = {
   g_en: 'en',
-  g_tw: 'zh_TW',
+  g_tw: 'zh-TW',
   g_ko: 'ko',
   g_ja: 'ja',
   g_th: 'th',
   j_ja: 'ja',
   j_ko: 'ko',
-  c_cn: 'zh_CN',
-  g_tw_cn: 'zh_CN',
-  c_cn_tw: 'zh_TW',
-  c_zh: 'zh_CN',
-  c_zh_tw: 'zh_TW',
+  c_cn: 'zh-CN',
+  g_tw_cn: 'zh-CN',
+  c_cn_tw: 'zh-TW',
+  c_zh: 'zh-CN',
+  c_zh_tw: 'zh-TW',
   null: ''
 }
 
@@ -79,8 +82,8 @@ export const autoTranslateLanguage = [
   { value: 'ja', label: 'i18n-setting-lang-ja' },
   { value: 'ko', label: 'i18n-setting-lang-ko' },
   { value: 'th', label: 'i18n-setting-lang-th' },
-  { value: 'zh_CN', label: 'i18n-setting-lang-zh-cn' },
-  { value: 'zh_TW', label: 'i18n-setting-lang-zh-tw' },
+  { value: 'zh-CN', label: 'i18n-setting-lang-zh-cn' },
+  { value: 'zh-TW', label: 'i18n-setting-lang-zh-tw' },
   { value: 'fr', label: 'i18n-setting-lang-fr' },
   { value: 'de', label: 'i18n-setting-lang-de' },
   { value: 'it', label: 'i18n-setting-lang-it' },
@@ -90,18 +93,46 @@ export const autoTranslateLanguage = [
   { value: 'pt-PT', label: 'i18n-setting-lang-pt-PT' }
 ]
 
+export const nexonDataLangOptions: {
+  value: NexonL10nDataLang
+  label: string
+  shortLabel: string
+}[] = [
+  { value: 'j_ja', label: 'i18n-nexon-j-ja', shortLabel: 'JP' },
+  { value: 'j_ko', label: 'i18n-nexon-j-ko', shortLabel: 'JP·KR' },
+  { value: 'g_ja', label: 'i18n-nexon-g-ja', shortLabel: 'GL·JP' },
+  { value: 'g_ko', label: 'i18n-nexon-g-ko', shortLabel: 'KR' },
+  { value: 'g_en', label: 'i18n-nexon-g-en', shortLabel: 'EN' },
+  { value: 'g_th', label: 'i18n-nexon-g-th', shortLabel: 'TH' },
+  { value: 'g_tw', label: 'i18n-nexon-g-tw', shortLabel: 'TW' },
+  { value: 'g_tw_cn', label: 'i18n-nexon-g-tw-cn', shortLabel: 'TW→CN' },
+  { value: 'c_cn', label: 'i18n-nexon-c-cn', shortLabel: 'CN' },
+  { value: 'c_cn_tw', label: 'i18n-nexon-c-cn-tw', shortLabel: 'CN→TW' }
+]
+
+export const NexonLangShortLabel: Record<NexonL10nDataLang, string> = Object.fromEntries(
+  nexonDataLangOptions.map((o) => [o.value, o.shortLabel])
+) as Record<NexonL10nDataLang, string>
+
+export const NexonLangLabelKey: Record<NexonL10nDataLang, string> = Object.fromEntries(
+  nexonDataLangOptions.map((o) => [o.value, o.label])
+) as Record<NexonL10nDataLang, string>
+
+export const AllLangShortLabel: Record<SchaleDbL10nDataLang, string> = {
+  ...NexonLangShortLabel,
+  c_zh: 'ZH',
+  c_zh_tw: 'ZH·TW'
+}
+
+export const AllLangLabelKey: Record<SchaleDbL10nDataLang, string> = {
+  ...NexonLangLabelKey,
+  c_zh: 'i18n-schale-c-zh',
+  c_zh_tw: 'i18n-schale-c-zh-tw'
+}
+
 export const nexonDataLangSelect = [
   { value: 'null', label: 'i18n-nexon-null' },
-  { value: 'j_ja', label: 'i18n-nexon-j-ja' },
-  { value: 'j_ko', label: 'i18n-nexon-j-ko' },
-  { value: 'g_ja', label: 'i18n-nexon-g-ja' },
-  { value: 'g_ko', label: 'i18n-nexon-g-ko' },
-  { value: 'g_en', label: 'i18n-nexon-g-en' },
-  { value: 'g_th', label: 'i18n-nexon-g-th' },
-  { value: 'g_tw', label: 'i18n-nexon-g-tw' },
-  { value: 'g_tw_cn', label: 'i18n-nexon-g-tw-cn' },
-  { value: 'c_cn', label: 'i18n-nexon-c-cn' },
-  { value: 'c_cn_tw', label: 'i18n-nexon-c-cn-tw' }
+  ...nexonDataLangOptions.map(({ value, label }) => ({ value, label }))
 ]
 
 export const NexonLangMapReverse = {
@@ -115,17 +146,17 @@ export const NexonLangMapReverse = {
 
 export const SchaleDbLangMap: Record<SchaleDbL10nDataLang, string> = {
   g_en: 'en',
-  g_tw: 'zh_TW',
+  g_tw: 'zh-TW',
   g_ko: 'ko',
   g_ja: 'ja',
   g_th: 'th',
   j_ja: 'ja',
   j_ko: 'ko',
-  c_cn: 'zh_CN',
-  g_tw_cn: 'zh_CN',
-  c_cn_tw: 'zh_TW',
-  c_zh: 'zh_CN',
-  c_zh_tw: 'zh_TW'
+  c_cn: 'zh-CN',
+  g_tw_cn: 'zh-CN',
+  c_cn_tw: 'zh-TW',
+  c_zh: 'zh-CN',
+  c_zh_tw: 'zh-TW'
 }
 
 export type SiteUiLang = 'zh_CN' | 'zh_TW' | 'en'
@@ -156,9 +187,6 @@ export const paginationScenarioControl = {
   perPage: [20, 50, 100, 150, 999],
   perPageDefault: 20
 }
-
-export const i18nDesktopLoopIdx = [0, 1, 2]
-export const i18nMobileLoopIdx = [0, 1, 2, 3, 4]
 
 export const menubarValue = [
   {
@@ -245,10 +273,10 @@ export const allLangcodeOfNexonBySiteUiLang: Record<SiteUiLang, NexonL10nDataLan
   zh_TW: ['c_cn_tw', 'g_tw', 'c_cn_tw', 'j_ja', 'j_ko', 'g_th', 'c_cn']
 }
 
-export const defaultLangForNexonL10nLang: Record<SiteUiLang, NexonL10nDataLangOfUi[]> = {
-  en: ['j_ja', 'g_ko', 'g_en', 'g_th', 'g_tw'],
-  zh_CN: ['j_ja', 'g_ko', 'g_tw_cn', 'g_en', 'g_th'],
-  zh_TW: ['j_ja', 'g_ko', 'g_tw', 'g_en', 'g_th']
+export const defaultLangForNexonL10nLang: Record<SiteUiLang, NexonL10nDataLang[]> = {
+  en: ['j_ja', 'g_en', 'g_ko'],
+  zh_CN: ['j_ja', 'g_tw_cn', 'g_ko'],
+  zh_TW: ['j_ja', 'g_tw', 'g_ko']
 }
 
 export const CHAR_NPC_IMG_URL: Record<string, string> = {

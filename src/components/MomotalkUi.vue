@@ -1,120 +1,115 @@
 <script setup lang="ts">
 import { computed, type PropType } from 'vue'
 import MomotalkMessageAuto from '@/components/momotalk/MomotalkMessageAuto.vue'
-import { useWindowSize } from '@vueuse/core'
-import { i18nDesktopLoopIdx, MOBILE_WIDTH } from '@/tool/Constant'
+import { checkDialogueSensei } from '@/tool/StoryTool'
 import type { MomotalkStoryDataEntry, NexonL10nData } from '@/types/OutsourcedData'
-import { useSetting } from '@/stores/setting'
-import { i18nLangAll, numberOfSelectedLangForDesktop } from '@/tool/ConstantComputed'
 
 import PvButton from 'primevue/button'
 
-// --------------------- 初始化 ---------------------
 const props = defineProps({
   data_data: {
-    type: {} as PropType<MomotalkStoryDataEntry>,
+    type: Object as PropType<MomotalkStoryDataEntry>,
     required: true
   },
   data_charname: {
-    type: {} as PropType<NexonL10nData>,
+    type: Object as PropType<NexonL10nData>,
     required: true
   },
   mmt_entry_pos: {
     type: Number,
     required: true
+  },
+  char_id: {
+    type: [Number, String],
+    default: ''
   }
 })
 
-const setting = useSetting()
-
-const mmtData = props.data_data
-const charName = props.data_charname
-
-const screenWidth = useWindowSize().width
-
-const isMobile = computed(() => screenWidth.value < MOBILE_WIDTH || setting.ui_force_mobile)
-const cssWidthForThOfChar = '6.5em'
-const cssWidthForThOfContent = computed(() => {
-  if (isMobile.value) return 'auto'
-  else {
-    const currLangCount = numberOfSelectedLangForDesktop.value
-    if (currLangCount !== 0)
-      return `calc(${(100 / currLangCount).toFixed(2)}% - ${cssWidthForThOfChar})`
-    else return 'auto'
-  }
+const resolvedCharId = computed(() => {
+  if (props.char_id !== '' && props.char_id !== -1) return String(props.char_id)
+  const firstId = props.data_data.Data[0]?.CharacterId
+  return firstId ? String(firstId) : ''
 })
+
+function isGroupedWithPrevious(index: number): boolean {
+  if (index <= 0) return false
+  const prev = props.data_data.Data[index - 1]
+  const curr = props.data_data.Data[index]
+  if (!prev || !curr) return false
+  if (prev.FavorScheduleId !== 0) return false
+  if (checkDialogueSensei(prev.MessageCondition) !== checkDialogueSensei(curr.MessageCondition)) {
+    return false
+  }
+  if (prev.MessageBgColor !== curr.MessageBgColor) return false
+  if (curr.MessageCondition === 'Feedback' && prev.MessageCondition !== 'Feedback') return false
+  return true
+}
 </script>
 
 <template>
-  <div class="momotalk-header">
-    <p class="momotalk-header-p">
-      <span class="pi pi-comments" />
-      <span>Momotalk</span>
-    </p>
-    <PvButton
-      class="btn-view-story"
-      severity="secondary"
-      outlined
-      size="small"
-      as="RouterLink"
-      :to="`/scenario/${data_data.BondScenarioId}`"
-    >
-      <span>{{ $t('view-mmt-btn-view') }}</span>
-      <span class="pi pi-arrow-right" />
-    </PvButton>
-  </div>
-  <div class="dialogue-table-wrap">
-    <table class="momotalk-table" v-if="screenWidth >= MOBILE_WIDTH && !setting.ui_force_mobile">
-      <thead>
-        <tr>
-          <template v-for="idx in i18nDesktopLoopIdx" :key="idx">
-            <template v-if="(i18nLangAll[idx] as string) !== 'null'">
-              <th scope="col">{{ $t('comp-mmt-ui-table-th-speaker') }}</th>
-              <th scope="col">{{ $t(`comp-mmt-ui-table-th-l${idx + 1}`) }}</th>
-            </template>
-          </template>
-        </tr>
-      </thead>
-      <MomotalkMessageAuto
-        v-for="(entry, index) in mmtData['Data']"
-        :key="index"
-        :dialog_entry_pos="index"
-        :mmt_entry_pos="mmt_entry_pos"
-        :data_dialog="entry"
-        :data_char="''"
-        :char_name="charName"
-        :bond_story_id="mmtData['BondScenarioId']"
-      />
-    </table>
-    <table class="momotalk-table" v-else>
-      <thead>
-        <tr>
-          <th scope="col">{{ $t('comp-mmt-ui-table-th-speaker') }}</th>
-          <th scope="col">{{ $t('comp-mmt-ui-table-th-l4') }}</th>
-        </tr>
-      </thead>
-      <MomotalkMessageAuto
-        v-for="(entry, index) in mmtData['Data']"
-        :key="index"
-        :dialog_entry_pos="index"
-        :mmt_entry_pos="mmt_entry_pos"
-        :data_dialog="entry"
-        :data_char="''"
-        :char_name="charName"
-        :bond_story_id="mmtData['BondScenarioId']"
-      />
-    </table>
+  <div class="mmt-shell">
+    <div class="momotalk-header">
+      <p class="momotalk-header-p">
+        <span class="pi pi-comments" />
+        <span>Momotalk</span>
+      </p>
+      <PvButton
+        class="btn-view-story"
+        severity="secondary"
+        outlined
+        size="small"
+        as="RouterLink"
+        :to="`/scenario/${data_data.BondScenarioId}`"
+      >
+        <span>{{ $t('view-mmt-btn-view') }}</span>
+        <span class="pi pi-arrow-right" />
+      </PvButton>
+    </div>
+
+    <div class="mmt-chat-surface">
+      <div class="mmt-chat-list">
+        <MomotalkMessageAuto
+          v-for="(entry, index) in data_data.Data"
+          :key="`${entry.Id}-${index}`"
+          :dialog_entry_pos="index"
+          :mmt_entry_pos="mmt_entry_pos"
+          :data_dialog="entry"
+          :char_name="data_charname"
+          :char_id="resolvedCharId"
+          :bond_story_id="data_data.BondScenarioId"
+          :is-grouped="isGroupedWithPrevious(index)"
+        />
+      </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
+.mmt-shell {
+  max-width: 52rem;
+  margin: 0 auto;
+}
+
 .btn-view-story {
   text-decoration: none;
 }
-.momotalk-table th:nth-child(odd) {
-  width: v-bind(cssWidthForThOfChar);
+
+.mmt-chat-surface {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  padding: 1rem 1.125rem;
 }
-.momotalk-table th:nth-child(even) {
-  width: v-bind(cssWidthForThOfContent);
+
+.mmt-chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .mmt-chat-surface {
+    padding: 0.75rem;
+  }
 }
 </style>

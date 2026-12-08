@@ -102,6 +102,7 @@ app.use(DialogService)
 app.directive('tooltip', PvTooltip)
 
 const settingStore = useSetting()
+settingStore.migrateLegacySettings()
 settingStore.forcePersist()
 settingStore.init_watcher()
 useSearchVars().clear()

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, onMounted, provide, ref, type Ref, watch } from 'vue'
+import { computed, onBeforeMount, onMounted, provide, ref, type Ref, watch } from 'vue'
 import { useSetting } from '@/stores/setting'
 import CharVoiceNexonUi from '@/components/voice/CharVoiceNexonUi.vue'
 import CharVoiceSchaleDbUi from '@/components/voice/CharVoiceSchaleDbUi.vue'
@@ -28,8 +28,7 @@ import {
   updateNexonCharVoiceNormalMtData,
   updateSchaleDbVoiceCategoryMtData
 } from '@/script/CharVoiceMt'
-import { mtI18nLangStats } from '@/tool/ConstantComputed'
-import { mtPiniaWatchCallback } from '@/tool/translate/MtUtils'
+import { mtCommandWatchCallback } from '@/tool/translate/MtUtils'
 import { useI18nTlControl } from '@/stores/i18nTlControl'
 import type { MtServiceName } from '@/tool/translate/MtDispatcher'
 import { AsyncTaskPool } from '@/tool/AsyncTaskPool'
@@ -41,13 +40,18 @@ import PvTab from 'primevue/tab'
 import PvTabPanels from 'primevue/tabpanels'
 import PvTabPanel from 'primevue/tabpanel'
 import PvDivider from 'primevue/divider'
+import PvInputText from 'primevue/inputtext'
+import IconField from 'primevue/iconfield'
+import InputIcon from 'primevue/inputicon'
 import CharacterSheet from '@/components/CharacterSheet.vue'
+import LangToolbar from '@/components/setting/LangToolbar.vue'
 import {
   DirectoryDataCommonFileIndexNpc,
   DirectoryDataCommonFileIndexStu,
   DirectoryDataCommonI18nFileVoiceGroup
 } from '@/tool/PreFetchedData'
 import { AppPageCategoryToI18nCode, changeAppPageTitle } from '@/tool/AppTitleChanger'
+import { type CostumeFilterValue, getCategoryMaxCostumes } from '@/script/CharVoice'
 
 const props = defineProps({
   charId: {
@@ -60,6 +64,18 @@ const setting = useSetting()
 const i18n = useI18n()
 
 const isLoading = ref(true)
+const voiceFilterQuery = ref('')
+const nexonMaxCostumes = ref(1)
+const selectedCostume = ref<CostumeFilterValue>(0)
+
+const costumeOptions = computed<{ label: string; value: CostumeFilterValue }[]>(() => {
+  const opts: { label: string; value: CostumeFilterValue }[] = []
+  for (let i = 0; i < nexonMaxCostumes.value; i++) {
+    opts.push({ label: `#${i + 1}`, value: i })
+  }
+  opts.push({ label: i18n.t('voice-costume-all'), value: 'all' })
+  return opts
+})
 
 const charData = Object.assign(
   {},
@@ -149,14 +165,17 @@ async function updateMlTranslation(baselang: NexonL10nDataLangOfUi) {
   mtController.inProgress.value = false
 }
 
-watch(mtI18nLangStats, async (newValue) => {
-  await mtPiniaWatchCallback(
-    newValue,
-    updateMlTranslation,
-    clearMlTranslation,
-    mtController.pinia.setStatusToComplete
-  )
-})
+watch(
+  () => mtController.pinia.command,
+  async (cmd) => {
+    await mtCommandWatchCallback(
+      cmd,
+      updateMlTranslation,
+      clearMlTranslation,
+      mtController.pinia.markComplete
+    )
+  }
+)
 
 watch(
   () => setting.ui_lang,
@@ -206,12 +225,19 @@ async function loadAll() {
     Event: initSchaleDbVoiceCategoryMtData(dataVoiceSdb.Event || [])
   }
 
+  nexonMaxCostumes.value = Math.max(
+    getCategoryMaxCostumes(dataVoiceNexon.Normal),
+    getCategoryMaxCostumes(dataVoiceNexon.Lobby)
+  )
+  selectedCostume.value = 0
+
   dataVoiceI18nCurr.value = dataVoiceI18n[setting.ui_lang]
 }
 
 provide(symbolDataCharVoiceI18n, dataVoiceI18nCurr)
 
 onBeforeMount(async function () {
+  mtController.pinia.initAll()
   await loadAll()
 
   isLoading.value = false
@@ -236,11 +262,58 @@ onMounted(() => {
   <div v-if="isLoading" class="loading-inline">
     <span class="pi pi-spin pi-spinner" /> Loading...
   </div>
-  <div v-if="!isLoading">
+  <div v-if="!isLoading" class="char-voice-page">
     <CharacterSheet :is-mmt="false" :char-id="charId" />
+    <PvDivider />
+
+    <LangToolbar :show-layout-toggle="true" :show-mt="true" />
+
     <div class="char-voice-ui-div">
-      <PvDivider />
       <div class="surface voice-tabs-shell">
+        <div class="voice-toolbar-bar">
+          <div class="voice-search-wrap">
+            <IconField class="voice-search-field">
+              <InputIcon class="pi pi-search" />
+              <PvInputText
+                v-model="voiceFilterQuery"
+                size="small"
+                :placeholder="$t('voice-filter-placeholder')"
+                :aria-label="$t('voice-filter-placeholder')"
+                fluid
+              />
+            </IconField>
+            <button
+              v-if="voiceFilterQuery"
+              type="button"
+              class="voice-clear-btn"
+              :aria-label="$t('search-char-clear')"
+              @click="voiceFilterQuery = ''"
+            >
+              <span class="pi pi-times" />
+            </button>
+          </div>
+
+          <div
+            v-if="setting.char_voice_data_source === 'nexon' && nexonMaxCostumes > 1"
+            class="voice-costume-bar"
+          >
+            <span class="voice-costume-label">{{ $t('voice-costume-label') }}</span>
+            <div class="costume-switch" role="group" :aria-label="$t('voice-costume-label')">
+              <button
+                v-for="opt in costumeOptions"
+                :key="String(opt.value)"
+                type="button"
+                class="costume-switch-btn"
+                :class="{ active: selectedCostume === opt.value }"
+                :aria-pressed="selectedCostume === opt.value"
+                @click="selectedCostume = opt.value"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+          </div>
+        </div>
+
         <KeepAlive>
           <PvTabs v-model:value="setting.char_voice_data_source">
             <PvTabList>
@@ -253,6 +326,8 @@ onMounted(() => {
                   :is="CharVoiceNexonUi"
                   :dataVoice="dataVoiceNexon"
                   :dataVoiceMt="dataMtVoiceNexon"
+                  :filterQuery="voiceFilterQuery"
+                  :costumeFilter="selectedCostume"
                 />
               </PvTabPanel>
               <PvTabPanel value="schaledb">
@@ -260,6 +335,7 @@ onMounted(() => {
                   :is="CharVoiceSchaleDbUi"
                   :dataVoice="dataVoiceSdb"
                   :dataVoiceMt="dataMtVoiceSdb"
+                  :filterQuery="voiceFilterQuery"
                 />
               </PvTabPanel>
             </PvTabPanels>
@@ -273,5 +349,108 @@ onMounted(() => {
 <style scoped>
 .voice-tabs-shell {
   overflow: hidden;
+}
+
+.voice-toolbar-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--surface-muted) 55%, var(--surface-card));
+}
+
+.voice-search-wrap {
+  position: relative;
+  flex: 1 1 14rem;
+  max-width: 24rem;
+  min-width: 0;
+}
+
+.voice-costume-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+}
+
+.voice-costume-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.costume-switch {
+  display: inline-flex;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--surface-card);
+  overflow: hidden;
+}
+
+.costume-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3rem 0.65rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.costume-switch-btn:hover {
+  color: var(--text-strong);
+  background: var(--surface-hover);
+}
+
+.costume-switch-btn + .costume-switch-btn {
+  border-left: 1px solid var(--border-color);
+}
+
+.costume-switch-btn.active {
+  background: color-mix(in srgb, var(--p-primary-500) 14%, var(--surface-card));
+  color: var(--p-primary-600);
+  font-weight: 600;
+}
+
+:root.p-dark .costume-switch-btn.active {
+  background: color-mix(in srgb, var(--p-primary-500) 22%, var(--surface-card));
+  color: var(--p-primary-300);
+}
+
+.voice-search-field :deep(input) {
+  padding-right: 2rem;
+}
+
+.voice-clear-btn {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.65rem;
+  height: 1.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.voice-clear-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
 }
 </style>

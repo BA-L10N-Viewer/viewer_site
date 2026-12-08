@@ -40,6 +40,15 @@
   align-items: center;
   margin-right: 1rem;
 }
+.app-header a,
+.app-header a:hover,
+.app-header a:focus,
+.app-header a:active,
+.app-header .p-menubar-item-link,
+.app-header .p-menubar-item-link:hover,
+.app-header .p-menubar-item-link:focus {
+  text-decoration: none;
+}
 .app-header .p-menubar-item-link {
   border-radius: var(--radius-sm);
   color: var(--text-color);
@@ -179,14 +188,24 @@
 
 .momotalk-speaker,
 .scenario-speaker {
-  width: 6.5em;
+  width: 7.5rem;
+  min-width: 6rem;
   text-align: center;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+}
+
+@media only screen and (max-width: 640px) {
+  .momotalk-speaker,
+  .scenario-speaker {
+    width: 5.5rem;
+    min-width: 5rem;
+    font-size: 0.8125rem;
+  }
 }
 
 .momotalk-text,
 .scenario-text {
-  max-width: 24em;
+  min-width: 0;
 }
 
 .momotalk-dialogue,
@@ -215,14 +234,15 @@
 }
 
 .momotalk-dialogue-img {
-  max-width: min(20vw, 320px);
+  max-width: min(100%, 20vw, 320px);
+  height: auto;
   border-radius: var(--radius-sm);
   margin: 0.25rem 0;
 }
 
 @media screen and (max-width: 1200px) {
   .momotalk-dialogue-img {
-    max-width: min(45vw, 320px);
+    max-width: min(100%, 45vw, 320px);
   }
 }
 

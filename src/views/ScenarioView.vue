@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import ScenarioUi from '@/components/ScenarioUi.vue'
-import L10nFab from '@/components/setting/L10nFab.vue'
 import { useI18nTlControl } from '@/stores/i18nTlControl'
 
 defineProps({
@@ -25,7 +24,6 @@ ML_pinia.initAll()
     <span class="pi pi-spin pi-spinner" /> Loading...
   </div>
   <div v-if="!isLoading">
-    <L10nFab />
     <h1 class="view-h1">{{ $t('view-scenario-h1') }}</h1>
     <ScenarioUi />
   </div>

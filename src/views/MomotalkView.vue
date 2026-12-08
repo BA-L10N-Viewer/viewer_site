@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import L10nFab from '@/components/setting/L10nFab.vue'
+import LangToolbar from '@/components/setting/LangToolbar.vue'
 import { nextTick, onBeforeUnmount, onMounted, provide, type Ref, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { httpGetJsonAsync } from '@/tool/HttpRequest'
@@ -15,9 +15,8 @@ import type {
 } from '@/types/OutsourcedData'
 import { useI18nTlControl } from '@/stores/i18nTlControl'
 import { useSetting } from '@/stores/setting'
-import { mtI18nLangStats } from '@/tool/ConstantComputed'
 import type { MlForMomotalk } from '@/types/MachineTranslation'
-import { mtPiniaWatchCallback, symbolForMomotalkMtData } from '@/tool/translate/MtUtils'
+import { mtCommandWatchCallback, symbolForMomotalkMtData } from '@/tool/translate/MtUtils'
 
 import PvDivider from 'primevue/divider'
 import PvAccordion from 'primevue/accordion'
@@ -97,14 +96,17 @@ function initMlData() {
   initMmtMt(mmtData, tableMlMmtData, listMlMmtTitle)
 }
 
-watch(mtI18nLangStats, async (newValue) => {
-  await mtPiniaWatchCallback(
-    newValue,
-    updateMlTranslation,
-    clearMlTranslation,
-    mtControl.pinia.setStatusToComplete
-  )
-})
+watch(
+  () => mtControl.pinia.command,
+  async (cmd) => {
+    await mtCommandWatchCallback(
+      cmd,
+      updateMlTranslation,
+      clearMlTranslation,
+      mtControl.pinia.markComplete
+    )
+  }
+)
 
 provide(symbolForMomotalkMtData, tableMlMmtData)
 
@@ -167,11 +169,11 @@ onBeforeUnmount(() => {
     <span class="pi pi-spin pi-spinner" /> Loading...
   </div>
   <div v-else>
-    <L10nFab />
-
     <h1 class="view-h1">{{ $t('view-mmt-h1') }}</h1>
     <CharacterSheet :is-mmt="true" :char-id="String(route.params.charId)" />
     <PvDivider />
+
+    <LangToolbar :show-layout-toggle="false" :show-mt="true" />
 
     <PvAccordion :value="mmtStatus" multiple>
       <PvAccordionPanel v-for="(data, index) in mmtData" :key="index" :value="index">
@@ -187,7 +189,12 @@ onBeforeUnmount(() => {
           </div>
         </PvAccordionHeader>
         <PvAccordionContent>
-          <MomotalkUi :data_charname="charName" :data_data="data" :mmt_entry_pos="index" />
+          <MomotalkUi
+            :data_charname="charName"
+            :data_data="data"
+            :mmt_entry_pos="index"
+            :char_id="charId"
+          />
         </PvAccordionContent>
       </PvAccordionPanel>
     </PvAccordion>

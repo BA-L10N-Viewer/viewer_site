@@ -65,6 +65,18 @@ export function convertMmtMsgToHtml(text: string | Nullable) {
   return convertImgToImg(convertNewlineToBr(text))
 }
 
+const MISSING_TEXT_REGEX = /^\[[^\]]*not found\]$/i
+
+export function isMissingL10nText(text: string | Nullable): boolean {
+  if (!text) return true
+  const trimmed = text.trim()
+  if (trimmed === '' || trimmed === 'LocalizeError' || MISSING_TEXT_REGEX.test(trimmed)) {
+    return true
+  }
+  const plain = trimmed.replace(/<[^>]*>/g, '').trim()
+  return plain === '' || plain === 'LocalizeError' || MISSING_TEXT_REGEX.test(plain)
+}
+
 // 等下，泛型还能这么写？？？？
 export function getNexonL10nData<
   TypeKey extends string = string,
@@ -88,21 +100,23 @@ export function getNexonL10nDataFlattened(
   langs: string[],
   splitter: string = ''
 ): string {
-  // 尽管这里说是 NexonL10nData 但实际上也可以是 SchaleDbL10nData
-  type entryLangKeys = keyof NexonL10nData
+  if (!entry) return ''
 
   const textJoiner = function join<T extends NexonL10nData | SchaleDbL10nData, U extends keyof T>(
     data: T,
-    langs: U[]
+    validLangs: U[]
   ): string {
-    let temp = ''
-    if (langs.length >= 1) {
-      temp += entry[langs[0] as entryLangKeys]
+    const parts: string[] = []
+    const seen = new Set<string>()
+    for (const lang of validLangs) {
+      const val = String(data[lang] ?? '').trim()
+      if (!isMissingL10nText(val) && !seen.has(val)) {
+        seen.add(val)
+        parts.push(val)
+      }
     }
-    if (langs.length > 1) {
-      for (const lang of langs.slice(1)) temp += ` ${splitter} ${data[lang]}`
-    }
-    return temp
+    if (parts.length === 0) return ''
+    return parts.join(splitter ? ` ${splitter} ` : ' ')
   }
   if ('c_zh' in entry) {
     const actualLangs = removeInvalidLangCode<SchaleDbL10nDataLang>(langs, SchaleDbL10nDataLang)

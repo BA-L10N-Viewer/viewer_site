@@ -1,26 +1,24 @@
 <script setup lang="ts">
-/* option */
+/* Stacked (interlinear) option row */
+import { computed, inject, type PropType, type Ref } from 'vue'
 import DialogueInfo from '@/components/scenario/DialogueInfo.vue'
-import {
-  i18nLangAll,
-  i18nToUiLangAll,
-  listOfPosOfSelectedLangForMobile,
-  numberOfSelectedLangForMobile
-} from '@/tool/ConstantComputed'
-import { getNexonL10nData, replaceStoryLineUsernameBlank } from '@/tool/StoryTool'
-
-import { defineProps, inject, type PropType, type Ref } from 'vue'
-import type { CommonStoryDataDialogTextColor, NexonL10nData } from '@/types/OutsourcedData'
-import ScenarioTranslatedDialogue from '@/components/DialogueTranslated.vue'
-import type { MlForScenario } from '@/types/MachineTranslation'
-import { symbolForScenarioMtData } from '@/tool/translate/MtUtils'
 import DialogueCmdEntry from '@/components/scenario/DialogueCmdEntry.vue'
+import MultiLangText from '@/components/genetic/MultiLangText.vue'
+import { activeLangs } from '@/tool/ConstantComputed'
+import { replaceStoryLineUsernameBlank } from '@/tool/StoryTool'
 import { symbolForScenarioUiDataDisplayType } from '@/tool/components/Scenario'
+import { symbolForScenarioMtData } from '@/tool/translate/MtUtils'
 import { mapDialogueTextColor } from '@/tool/Theme'
+import type { MlForScenario } from '@/types/MachineTranslation'
+import type {
+  CommonStoryDataDialogTextColor,
+  NexonL10nData,
+  NexonL10nDataLang
+} from '@/types/OutsourcedData'
 
 const props = defineProps({
   dialogueContent: {
-    type: {} as PropType<NexonL10nData>,
+    type: Object as PropType<NexonL10nData>,
     required: true
   },
   dialogueSelectionGroup: {
@@ -49,8 +47,20 @@ const props = defineProps({
   }
 })
 
-let ML_table: Ref<MlForScenario> = inject(symbolForScenarioMtData)!
+const ML_table: Ref<MlForScenario> = inject(symbolForScenarioMtData)!
 const scenarioDisplayMode = inject(symbolForScenarioUiDataDisplayType)!
+
+const mtDialogueByLang = computed<Partial<Record<NexonL10nDataLang, string>>>(() => {
+  const result: Partial<Record<NexonL10nDataLang, string>> = {}
+  const key = String(props.entry_pos)
+  for (const lang of activeLangs.value) {
+    const val = ML_table.value[lang]?.get(key)?.dialogue
+    if (val) result[lang] = val
+  }
+  return result
+})
+
+const mappedTextColor = computed(() => mapDialogueTextColor(props.dialogueTextColor))
 </script>
 
 <template>
@@ -65,24 +75,14 @@ const scenarioDisplayMode = inject(symbolForScenarioUiDataDisplayType)!
         }"
       />
     </template>
-    <template v-for="(langIdx, idx) in listOfPosOfSelectedLangForMobile" :key="langIdx">
-      <template v-if="(i18nLangAll[langIdx] as string) !== 'null'">
-        <span :lang="i18nToUiLangAll[langIdx]">
-          <ScenarioTranslatedDialogue
-            :content-original="
-              replaceStoryLineUsernameBlank(getNexonL10nData(dialogueContent, i18nLangAll[langIdx]))
-            "
-            :content-original-lang="i18nToUiLangAll[langIdx]"
-            :content-translated="
-              ML_table[i18nLangAll[langIdx]].get(String(entry_pos))?.['dialogue'] || ''
-            "
-            :style="{ color: mapDialogueTextColor(dialogueTextColor) }"
-            :is_after_br="true"
-          />
-        </span>
-        <hr class="mobile-lang-hr" v-if="!(idx + 1 === numberOfSelectedLangForMobile)" />
-      </template>
-    </template>
+    <MultiLangText
+      class="story-dialogue-option-content"
+      :data="dialogueContent"
+      :mt="mtDialogueByLang"
+      :transform="replaceStoryLineUsernameBlank"
+      :primary-color="mappedTextColor"
+      align="right"
+    />
     <DialogueInfo
       :dialogue-selection-to-group="dialogueSelectionToGroup"
       :dialogue-selection-group="dialogueSelectionGroup"

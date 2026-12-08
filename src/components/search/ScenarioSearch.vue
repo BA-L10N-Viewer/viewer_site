@@ -2,9 +2,12 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useSetting } from '@/stores/setting'
 import ScenarioSearchEntryBond from '@/components/search/ScenarioSearchEntryBond.vue'
-import { getNexonL10nDataFlattened } from '@/tool/StoryTool'
-import { i18nLangAll, mtI18nLangStats } from '@/tool/ConstantComputed'
 import ScenarioSearchEntryEvent from '@/components/search/ScenarioSearchEntryEvent.vue'
+import ScenarioSearchChapterMetadata from '@/components/search/ScenarioSearchChapterMetadata.vue'
+import LangToolbar from '@/components/setting/LangToolbar.vue'
+import CharacterSheet from '@/components/CharacterSheet.vue'
+import { getNexonL10nDataFlattened, isMissingL10nText } from '@/tool/StoryTool'
+import { activeLangs } from '@/tool/ConstantComputed'
 import { useI18n } from 'vue-i18n'
 import type {
   I18nBondInfoData,
@@ -23,10 +26,13 @@ import type {
 import { NexonL10nDataLangOfUi } from '@/types/OutsourcedData'
 import type { HTMLOptionData } from '@/types/CommonType'
 import { useSearchVars } from '@/stores/search'
+import { preProcessStringForSearch } from '@/tool/SearchTool'
 
 import PvSelect from 'primevue/select'
-import PvFluid from 'primevue/fluid'
-import CharacterSheet from '@/components/CharacterSheet.vue'
+import PvInputText from 'primevue/inputtext'
+import IconField from 'primevue/iconfield'
+import InputIcon from 'primevue/inputicon'
+import PvMessage from 'primevue/message'
 import {
   DirectoryDataCommonFileIndexMomo,
   DirectoryDataCommonFileIndexMomoL2d,
@@ -40,79 +46,74 @@ import {
   DirectoryDataStoryI18nFileI18nMainIndex,
   DirectoryDataStoryI18nFileI18nStory
 } from '@/tool/PreFetchedData'
-import ScenarioSearchChapterMetadata from '@/components/search/ScenarioSearchChapterMetadata.vue'
 import { useI18nTlControl } from '@/stores/i18nTlControl'
-import { mtPiniaWatchCallback } from '@/tool/translate/MtUtils'
+import { mtCommandWatchCallback } from '@/tool/translate/MtUtils'
 import { AsyncTaskPool } from '@/tool/AsyncTaskPool'
 import { createDictionaryWithDefault } from '@/tool/Utils'
 import { getTranslation } from '@/tool/translate/MtDispatcher'
-import PvMessage from 'primevue/message'
 
 const selectType = ref('')
+const episodeFilter = ref('')
 const i18n = useI18n()
 
 /* DATA */
 type ChapterMetadata = Record<'name' | 'desc', NexonL10nData>
 type ChapterMetadataMt = Record<'name' | 'desc', NexonL10nDataOfUi>
-// general
+type StoryListItem = { id: string; name: NexonL10nData; desc: NexonL10nData }
+
 const cacheRecoveryMultiStage = ref<boolean>(false)
 // for event
 const dataSelectEventIndex = ref<HTMLOptionData[]>([])
-let dataSelectEventStory = new Map<
-  string,
-  { id: string; name: NexonL10nData; desc: NexonL10nData }[]
->()
+let dataSelectEventStory = new Map<string, StoryListItem[]>()
 let dataSelectEventMetadata = new Map<string, ChapterMetadata>()
 const dataSelectEventLoaded = ref(false)
 // for bond
 const dataSelectCharIndex = ref<HTMLOptionData[]>([])
 let dataSelectMmt = new Map<string, { id: number; data: I18nBondInfoDataEntry }[]>()
 const dataSelectBondLoaded = ref(false)
-// for other (current)
-const dataSelectMainCurrIndex1 = ref<HTMLOptionData[]>([]) /* Main - Volume */
-const dataSelectMainCurrIndex2 = ref<HTMLOptionData[]>([]) /* Main - Chapter */
-const dataSelectMainCurrStory = ref<{ id: string; name: NexonL10nData; desc: NexonL10nData }[]>(
-  []
-) /* 用于最终显示故事 */
+// for main / side / short
+const dataSelectMainCurrIndex1 = ref<HTMLOptionData[]>([])
+const dataSelectMainCurrIndex2 = ref<HTMLOptionData[]>([])
+const dataSelectMainCurrStory = ref<StoryListItem[]>([])
 const dataSelectMainCurrLoaded = ref(false)
-/* <select> SELECTION */
+
+/* SELECTION */
 const selectEventName = ref('')
 const selectBondChar = ref('')
 const selectMainVolume = ref('')
 const selectMainChapter = ref('')
+
 /* volume/chapter metadata */
 const selectMainVolumeMetadata = computed<ChapterMetadata | null>(() => {
-  if (selectMainVolume.value === '') {
-    return null
-  } else {
-    const data = dataMainIndexManifest['main'][Number(selectMainVolume.value)]
+  if (selectMainVolume.value === '') return null
+  const data = dataMainIndexManifest['main'][Number(selectMainVolume.value)]
+  if (!data) return null
+  return {
+    name: dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[data.name]],
+    desc: dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[data.desc]]
+  }
+})
+
+const selectMainChapterMetadata = computed<ChapterMetadata | null>(() => {
+  if (selectMainChapter.value === '') return null
+  const currType = selectType.value
+  if (currType === 'side' || currType === 'short' || currType === 'other') {
+    const data = dataMainIndexManifest[currType][Number(selectMainChapter.value)]
+    if (!data) return null
+    return {
+      name: dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[data.name]],
+      desc: dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[data.desc]]
+    }
+  } else if (currType === 'main') {
+    const vol = dataMainIndexManifest['main'][Number(selectMainVolume.value)]
+    const data = vol?.data?.[Number(selectMainChapter.value)]
+    if (!data) return null
     return {
       name: dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[data.name]],
       desc: dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[data.desc]]
     }
   }
-})
-const selectMainChapterMetadata = computed<ChapterMetadata | null>(() => {
-  if (selectMainChapter.value === '') return null
-  else {
-    const currType = selectType.value
-    if (currType === 'side' || currType === 'short' || currType === 'other') {
-      const data = dataMainIndexManifest[currType][Number(selectMainChapter.value)]
-      return {
-        name: dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[data.name]],
-        desc: dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[data.desc]]
-      }
-    } else if (currType === 'main') {
-      const data =
-        dataMainIndexManifest['main'][Number(selectMainVolume.value)].data[
-          Number(selectMainChapter.value)
-        ]
-      return {
-        name: dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[data.name]],
-        desc: dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[data.desc]]
-      }
-    } else return null
-  }
+  return null
 })
 
 /* REMOTE DATA */
@@ -150,35 +151,15 @@ async function loadAllData() {
 
 const setting = useSetting()
 const searchCache = useSearchVars()
-const uiLang = ref(setting.ui_lang)
 
-const optionsType = [
-  {
-    value: 'event',
-    label: 'Event Story'
-  },
-  {
-    value: 'bond',
-    label: 'Bond Story'
-  },
-  {
-    value: 'main',
-    label: 'Main Story'
-  },
-  {
-    value: 'side',
-    label: 'Side Story'
-  },
-  {
-    value: 'short',
-    label: 'Short Story'
-  },
-  {
-    value: 'other',
-    label: 'Other Story',
-    disabled: true
-  }
-]
+const categoryOptions = [
+  { value: 'main', icon: 'pi-book', labelKey: 'comp-search-scenario-option-main' },
+  { value: 'event', icon: 'pi-calendar', labelKey: 'comp-search-scenario-option-event' },
+  { value: 'bond', icon: 'pi-heart', labelKey: 'comp-search-scenario-option-bond' },
+  { value: 'side', icon: 'pi-users', labelKey: 'comp-search-scenario-option-side' },
+  { value: 'short', icon: 'pi-bolt', labelKey: 'comp-search-scenario-option-short' }
+] as const
+
 type optionsStoryTypeMain = 'main' | 'side' | 'short' | 'other'
 
 function queryDamnI18nStoryData(key: string) {
@@ -197,34 +178,27 @@ function queryDamnI18nStoryData(key: string) {
       c_cn: warnText,
       c_cn_tw: warnText
     }
-  } else {
-    return temp
   }
+  return temp
 }
 
 function loadBondData() {
-  // Char data
   const data = dataBondStudentName
-  let temp = []
+  const temp: HTMLOptionData[] = []
   for (const [key, value] of Object.entries(data)) {
-    let label = `${key}: ${getNexonL10nDataFlattened(value.Name, i18nLangAll.value, '/')}`
-    temp.push({
-      value: key,
-      label: label
-    })
+    const label = `${key}: ${getNexonL10nDataFlattened(value.Name, activeLangs.value, '/')}`
+    temp.push({ value: key, label })
   }
   dataSelectCharIndex.value = temp
 
-  // MMT data
   const data2 = dataBondIndexMomotalkScenario
   const data3 = dataBondScenarioI18n
-  let temp2 = new Map<string, { id: number; data: I18nBondInfoDataEntry }[]>()
+  const temp2 = new Map<string, { id: number; data: I18nBondInfoDataEntry }[]>()
   for (const key of Object.keys(data)) {
     const momoIndex = data2[key]
-    if (typeof momoIndex !== 'string') {
-      let temp3: { id: number; data: I18nBondInfoDataEntry }[] = []
-      for (const idx in momoIndex) {
-        const storyId = momoIndex[idx]
+    if (typeof momoIndex !== 'string' && Array.isArray(momoIndex)) {
+      const temp3: { id: number; data: I18nBondInfoDataEntry }[] = []
+      for (const storyId of momoIndex) {
         temp3.push({
           id: storyId,
           data: data3[String(storyId)]
@@ -234,50 +208,41 @@ function loadBondData() {
     }
   }
   dataSelectMmt = temp2
-
   dataSelectBondLoaded.value = dataSelectCharIndex.value.length !== 0 && dataSelectMmt.size !== 0
 }
 
 function loadEventData() {
-  // event i18n index
   const dataI18nEvent = dataEventI18nKeyToXxhash
-
-  // event index
   const data = dataEventIndexManifest
-  let temp = []
-  let temp3 = new Map<string, ChapterMetadata>()
+  const temp: HTMLOptionData[] = []
+  const tempMeta = new Map<string, ChapterMetadata>()
   for (const entry of data) {
     temp.push({
-      label: `${entry.id}: ${getNexonL10nDataFlattened(dataI18nStoryXxhashToL10n[String(dataI18nEvent[entry.name])], i18nLangAll.value, '/')}`,
+      label: `${entry.id}: ${getNexonL10nDataFlattened(dataI18nStoryXxhashToL10n[String(dataI18nEvent[entry.name])], activeLangs.value, '/')}`,
       value: String(entry.id)
     })
-    temp3.set(String(entry.id), {
+    tempMeta.set(String(entry.id), {
       name: dataI18nStoryXxhashToL10n[String(dataI18nEvent[entry.name])],
       desc: dataI18nStoryXxhashToL10n[String(dataI18nEvent[entry.desc])]
     })
   }
   dataSelectEventIndex.value = temp
-  dataSelectEventMetadata = temp3
+  dataSelectEventMetadata = tempMeta
 
-  // event story
   const data2 = dataEventScenarioIdToI18nKey
-  let temp2 = new Map<string, { id: string; name: NexonL10nData; desc: NexonL10nData }[]>()
+  const tempStories = new Map<string, StoryListItem[]>()
   for (const entry of data) {
-    const temp3 = []
-
-    for (const idx2 in entry['data']) {
-      const storyId = entry['data'][idx2]
-      temp3.push({
+    const list: StoryListItem[] = []
+    for (const storyId of entry['data']) {
+      list.push({
         id: String(storyId),
         name: dataI18nStoryXxhashToL10n[dataI18nEvent[data2[String(storyId)][0]]],
         desc: dataI18nStoryXxhashToL10n[dataI18nEvent[data2[String(storyId)][1]]]
       })
     }
-
-    temp2.set(entry['id'], temp3)
+    tempStories.set(entry['id'], list)
   }
-  dataSelectEventStory = temp2
-
+  dataSelectEventStory = tempStories
   dataSelectEventLoaded.value = true
 }
 
@@ -286,126 +251,102 @@ function clearMainData() {
   dataSelectMainCurrIndex2.value = []
   selectMainVolume.value = ''
   selectMainChapter.value = ''
+  dataSelectMainCurrStory.value = []
   dataSelectMainCurrLoaded.value = false
 }
 
-/* 载入主线故事Volume部分 */
 function loadMainMainData1() {
-  // get data
   const data = dataMainIndexManifest['main']
-  let temp = []
-  for (const idx in data) {
-    const entry = data[idx]
-    temp.push({
-      label: `${Number(idx) + 1}: ${getNexonL10nDataFlattened(dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[entry.name]], i18nLangAll.value, '/')}`,
-      value: String(idx)
-    })
-  }
-  dataSelectMainCurrIndex1.value = temp
-
+  dataSelectMainCurrIndex1.value = data.map((entry, idx) => ({
+    label: `${idx + 1}: ${getNexonL10nDataFlattened(dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[entry.name]], activeLangs.value, '/')}`,
+    value: String(idx)
+  }))
   dataSelectMainCurrLoaded.value = true
 }
 
-/* 载入主线故事Chapter部分 */
 function loadMainMainData2() {
-  // get data
-  const data = dataMainIndexManifest['main'][Number(selectMainVolume.value)]['data']
-  let temp = []
-  for (const idx in data) {
-    const entry = data[idx]
-    temp.push({
-      label: `${Number(idx) + 1}: ${getNexonL10nDataFlattened(dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[entry.name]], i18nLangAll.value, '/')}`,
-      value: String(idx)
-    })
+  const vol = dataMainIndexManifest['main'][Number(selectMainVolume.value)]
+  if (!vol) {
+    dataSelectMainCurrIndex2.value = []
+    return
   }
-  dataSelectMainCurrIndex2.value = temp
-  //console.log(temp)
-
+  dataSelectMainCurrIndex2.value = vol.data.map((entry, idx) => ({
+    label: `${idx + 1}: ${getNexonL10nDataFlattened(dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[entry.name]], activeLangs.value, '/')}`,
+    value: String(idx)
+  }))
   dataSelectMainCurrLoaded.value = true
 }
 
-/* 载入主线故事Scenario部分 */
 function loadMainMainDataStory() {
-  const data =
-    dataMainIndexManifest['main'][Number(selectMainVolume.value)]['data'][
-      Number(selectMainChapter.value)
-    ]['data']
-  let temp = []
-  for (const storyId of data) {
+  const vol = dataMainIndexManifest['main'][Number(selectMainVolume.value)]
+  const chapter = vol?.data?.[Number(selectMainChapter.value)]
+  if (!chapter) {
+    dataSelectMainCurrStory.value = []
+    return
+  }
+  dataSelectMainCurrStory.value = chapter.data.map((storyId) => {
     const entryI18n = dataMainScenarioIdToI18nKey[String(storyId)]
-    temp.push({
+    return {
       id: String(storyId),
       name: queryDamnI18nStoryData(String(dataMainI18nKeyToXxhash[String(entryI18n[0])])),
       desc: queryDamnI18nStoryData(String(dataMainI18nKeyToXxhash[String(entryI18n[1])]))
-    })
-  }
-  dataSelectMainCurrStory.value = temp
-
+    }
+  })
   dataSelectMainCurrLoaded.value = true
 }
 
-/* 载入除主线故事以外的主故事部分 */
 function loadMainOtherData() {
   if (!cacheRecoveryMultiStage.value) {
     clearMainData()
   }
-
-  // get data
-  const data: IndexManifestScenarioChildEntry[] = dataMainIndexManifest[
+  const data = dataMainIndexManifest[
     selectType.value as optionsStoryTypeMain
   ] as IndexManifestScenarioChildEntry[]
-  let temp = []
-  for (const idx in data) {
-    const entry = data[idx]
-    temp.push({
-      label: `${Number(idx) + 1}: ${getNexonL10nDataFlattened(dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[entry.name]], i18nLangAll.value, '/')}`,
-      value: String(idx)
-    })
-  }
-  dataSelectMainCurrIndex2.value = temp
-
+  if (!Array.isArray(data)) return
+  dataSelectMainCurrIndex2.value = data.map((entry, idx) => ({
+    label: `${idx + 1}: ${getNexonL10nDataFlattened(dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[entry.name]], activeLangs.value, '/')}`,
+    value: String(idx)
+  }))
   dataSelectMainCurrLoaded.value = true
 }
 
 function loadMainOtherDataStory() {
-  const data =
-    dataMainIndexManifest[selectType.value as optionsStoryTypeMain][
-      Number(selectMainChapter.value)
-    ]['data']
-  let temp = []
-  for (const idx in data) {
-    const storyId = data[idx]
+  const data = dataMainIndexManifest[selectType.value as optionsStoryTypeMain][
+    Number(selectMainChapter.value)
+  ]?.data
+  if (!Array.isArray(data)) {
+    dataSelectMainCurrStory.value = []
+    return
+  }
+  dataSelectMainCurrStory.value = data.map((storyId) => {
     const entryI18n = dataMainScenarioIdToI18nKey[String(storyId)]
-    temp.push({
+    return {
       id: String(storyId),
       name: queryDamnI18nStoryData(String(dataMainI18nKeyToXxhash[entryI18n[0]])),
       desc: queryDamnI18nStoryData(String(dataMainI18nKeyToXxhash[entryI18n[1]]))
-    })
-  }
-  dataSelectMainCurrStory.value = temp
-  // console.log(temp)
-
+    }
+  })
   dataSelectMainCurrLoaded.value = true
 }
 
+/* MACHINE TRANSLATION */
 function dataMtGetDefaultData() {
   return {
     name: createDictionaryWithDefault(NexonL10nDataLangOfUi, () => ''),
     desc: createDictionaryWithDefault(NexonL10nDataLangOfUi, () => '')
-  } //as ChapterMetadata
+  }
 }
 
 const dataMt = {
   eventMetadata: ref<ChapterMetadataMt>(dataMtGetDefaultData()),
-  eventStory: ref<ChapterMetadataMt[]>([] as unknown as ChapterMetadataMt[]),
-  bondStory: ref<ChapterMetadataMt[]>([] as unknown as ChapterMetadataMt[]),
+  eventStory: ref<ChapterMetadataMt[]>([]),
+  bondStory: ref<ChapterMetadataMt[]>([]),
   mainVolumeMetadata: ref<ChapterMetadataMt>(dataMtGetDefaultData()),
   mainChapterMetadata: ref<ChapterMetadataMt>(dataMtGetDefaultData()),
-  mainStory: ref<ChapterMetadataMt[]>([] as unknown as ChapterMetadataMt[]),
+  mainStory: ref<ChapterMetadataMt[]>([]),
   GetDefaultData: dataMtGetDefaultData
 }
 
-// 机翻数据变量
 const dataMtControl = {
   inProgress: ref(false),
   pinia: useI18nTlControl()
@@ -413,9 +354,7 @@ const dataMtControl = {
 
 const dataMtFunc = {
   _getDataList(length = 0) {
-    const temp: ChapterMetadataMt[] = []
-    for (let i = 0; i < length; i++) temp.push(dataMt.GetDefaultData())
-    return temp
+    return Array.from({ length }, () => dataMt.GetDefaultData())
   },
   resetEventData(listLength = 0) {
     dataMt.eventMetadata.value = dataMt.GetDefaultData()
@@ -433,7 +372,6 @@ const dataMtFunc = {
   }
 }
 
-// 清空机翻数据
 function clearMtData(baselang: NexonL10nDataLangOfUi) {
   const resetEntry = (entry: ChapterMetadataMt) => {
     entry.name[baselang] = ''
@@ -450,10 +388,9 @@ function clearMtData(baselang: NexonL10nDataLangOfUi) {
   resetEntryList(dataMt.mainStory.value)
 }
 
-// 更新机翻数据
 async function updateMtData(baselang: NexonL10nDataLangOfUi) {
   if (baselang === 'null') return
-  dataMtControl.inProgress = ref(false)
+  dataMtControl.inProgress.value = true
   clearMtData(baselang)
 
   const asyncPool = new AsyncTaskPool(8)
@@ -465,70 +402,162 @@ async function updateMtData(baselang: NexonL10nDataLangOfUi) {
     oriDesc: NexonL10nData,
     target: ChapterMetadataMt
   ) => {
-    const inner = async () => {
+    return async () => {
       target.name[baselang] = await getTranslation(currMtService, oriName[baselang], actualMtLang)
       target.desc[baselang] = await getTranslation(currMtService, oriDesc[baselang], actualMtLang)
     }
-    return inner
   }
 
   if (selectType.value === 'event' && selectEventName.value !== '') {
     const currMD = dataSelectEventMetadata.get(selectEventName.value)
-    if (currMD)
+    if (currMD) {
       asyncPool.addTask(
         updateNameDescTranslation(currMD.name, currMD.desc, dataMt.eventMetadata.value)
       )
-
+    }
     const currStory = dataSelectEventStory.get(selectEventName.value)
-    if (currStory)
-      for (const [idx, entry] of currStory.entries())
+    if (currStory) {
+      for (const [idx, entry] of currStory.entries()) {
         asyncPool.addTask(
           updateNameDescTranslation(entry.name, entry.desc, dataMt.eventStory.value[idx])
         )
+      }
+    }
   } else if (selectType.value === 'bond' && selectBondChar.value !== '') {
     const currStory = dataSelectMmt.get(selectBondChar.value)
-    if (currStory)
-      for (const [idx, entry] of currStory.entries())
+    if (currStory) {
+      for (const [idx, entry] of currStory.entries()) {
         asyncPool.addTask(
           updateNameDescTranslation(entry.data[0], entry.data[1], dataMt.bondStory.value[idx])
         )
+      }
+    }
   } else if (selectType.value !== '') {
     if (selectType.value === 'main' && selectMainVolume.value !== '') {
       const MD = selectMainVolumeMetadata.value
-      if (MD)
+      if (MD) {
         asyncPool.addTask(
           updateNameDescTranslation(MD.name, MD.desc, dataMt.mainVolumeMetadata.value)
         )
+      }
     }
     if (selectMainChapter.value !== '') {
       const MD = selectMainChapterMetadata.value
-      if (MD)
+      if (MD) {
         asyncPool.addTask(
           updateNameDescTranslation(MD.name, MD.desc, dataMt.mainChapterMetadata.value)
         )
-      const story = dataSelectMainCurrStory.value
-      for (const [idx, entry] of story.entries())
+      }
+      for (const [idx, entry] of dataSelectMainCurrStory.value.entries()) {
         asyncPool.addTask(
           updateNameDescTranslation(entry.name, entry.desc, dataMt.mainStory.value[idx])
         )
+      }
     }
   }
   await asyncPool.runAll(dataMtControl.pinia.updateProgress)
   dataMtControl.inProgress.value = false
 }
 
-// 机翻的数据watcher
+/* FILTERED RESULT LISTS */
+function matchesEpisodeQuery(item: { id: string | number; name?: NexonL10nData; desc?: NexonL10nData }): boolean {
+  const q = preProcessStringForSearch(episodeFilter.value.trim().toLowerCase())
+  if (!q) return true
+  if (String(item.id).includes(q)) return true
+  for (const val of Object.values(item.name || {})) {
+    if (val && preProcessStringForSearch(val.toLowerCase()).includes(q)) return true
+  }
+  for (const val of Object.values(item.desc || {})) {
+    if (val && preProcessStringForSearch(val.toLowerCase()).includes(q)) return true
+  }
+  return false
+}
+
+const currentEventStories = computed(() => {
+  const list = dataSelectEventStory.get(selectEventName.value) || []
+  return list
+    .map((entry, idx) => ({ entry, idx }))
+    .filter(({ entry }) => matchesEpisodeQuery(entry))
+})
+
+const currentBondStories = computed(() => {
+  const list = dataSelectMmt.get(selectBondChar.value) || []
+  return list
+    .map((entry, idx) => ({ entry, idx }))
+    .filter(({ entry }) =>
+      matchesEpisodeQuery({ id: entry.id, name: entry.data?.[0], desc: entry.data?.[1] })
+    )
+})
+
+const currentMainStories = computed(() =>
+  dataSelectMainCurrStory.value
+    .map((entry, idx) => ({ entry, idx }))
+    .filter(({ entry }) => matchesEpisodeQuery(entry))
+)
+
+const totalCurrentResults = computed(() => {
+  if (selectType.value === 'event') return (dataSelectEventStory.get(selectEventName.value) || []).length
+  if (selectType.value === 'bond') return (dataSelectMmt.get(selectBondChar.value) || []).length
+  if (selectType.value !== '') return dataSelectMainCurrStory.value.length
+  return 0
+})
+
+const filteredCurrentCount = computed(() => {
+  if (selectType.value === 'event') return currentEventStories.value.length
+  if (selectType.value === 'bond') return currentBondStories.value.length
+  if (selectType.value !== '') return currentMainStories.value.length
+  return 0
+})
+
+const hasSelectedTarget = computed(() => {
+  if (selectType.value === 'event') return selectEventName.value !== ''
+  if (selectType.value === 'bond') return selectBondChar.value !== ''
+  if (selectType.value === 'main') return selectMainChapter.value !== ''
+  if (selectType.value !== '') return selectMainChapter.value !== ''
+  return false
+})
+
+function storyHasVisibleDesc(entry: StoryListItem, mt?: ChapterMetadataMt): boolean {
+  return activeLangs.value.some(
+    (lang) => !isMissingL10nText(entry.desc?.[lang]) || !isMissingL10nText(mt?.desc?.[lang])
+  )
+}
+
+const eventListHasAnyDesc = computed(() => {
+  if (!dataSelectEventLoaded.value) return false
+  const list = dataSelectEventStory.get(selectEventName.value) || []
+  return list.some((entry, idx) => storyHasVisibleDesc(entry, dataMt.eventStory.value[idx]))
+})
+
+const mainListHasAnyDesc = computed(() =>
+  dataSelectMainCurrStory.value.some((entry, idx) =>
+    storyHasVisibleDesc(entry, dataMt.mainStory.value[idx])
+  )
+)
+
+const currentListHasAnyDesc = computed(() => {
+  if (selectType.value === 'event') return eventListHasAnyDesc.value
+  if (selectType.value === 'bond') return false
+  if (selectType.value !== '') return mainListHasAnyDesc.value
+  return false
+})
+
+const isEventCompact = computed(() => !setting.show_story_desc || !eventListHasAnyDesc.value)
+const isMainCompact = computed(() => !setting.show_story_desc || !mainListHasAnyDesc.value)
+
+/* WATCHERS */
 watch(
   () => [selectEventName.value, selectBondChar.value],
   ([n1, n2], oldValues) => {
     const [o1, o2] = oldValues || ['', '']
+    episodeFilter.value = ''
     if (n1 === '') dataMtFunc.resetEventData()
-    else if (n1 !== o1 && n1 !== '') {
+    else if (n1 !== o1) {
       const currEvent = dataSelectEventStory.get(n1)
       if (currEvent) dataMtFunc.resetEventData(currEvent.length)
     }
     if (n2 === '') dataMtFunc.resetBondData()
-    else if (n2 !== o2 && n2 !== '') {
+    else if (n2 !== o2) {
       const currChar = dataSelectMmt.get(n2)
       if (currChar) dataMtFunc.resetBondData(currChar.length)
     }
@@ -536,37 +565,32 @@ watch(
   { immediate: true }
 )
 
-// Pinia状态watcher
-watch(mtI18nLangStats, async (newValue) => {
-  await mtPiniaWatchCallback(
-    newValue,
-    updateMtData,
-    clearMtData,
-    dataMtControl.pinia.setStatusToComplete
-  )
-})
+watch(
+  () => dataMtControl.pinia.command,
+  async (cmd) => {
+    await mtCommandWatchCallback(cmd, updateMtData, clearMtData, dataMtControl.pinia.markComplete)
+  }
+)
 
-// <select> value
 watch(
   () => selectType.value,
   (newValue) => {
+    episodeFilter.value = ''
     if (!cacheRecoveryMultiStage.value) {
       clearMainData()
       dataSelectMainCurrLoaded.value = false
     }
     if (newValue === 'main') {
       loadMainMainData1()
-    } else {
+    } else if (newValue !== '' && newValue !== 'event' && newValue !== 'bond') {
       loadMainOtherData()
     }
   }
 )
 
-// UI lang change detect
 watch(
-  () => [setting.ui_lang, i18nLangAll.value],
+  () => [setting.ui_lang, activeLangs.value],
   () => {
-    uiLang.value = setting.ui_lang
     if (dataSelectEventLoaded.value) {
       dataSelectEventLoaded.value = false
       loadEventData()
@@ -578,18 +602,18 @@ watch(
     if (dataSelectMainCurrLoaded.value) {
       if (selectType.value === 'main') {
         loadMainMainData1()
-        loadMainMainData2()
-      } else {
+        if (selectMainVolume.value !== '') loadMainMainData2()
+      } else if (selectType.value !== '' && selectType.value !== 'event' && selectType.value !== 'bond') {
         loadMainOtherData()
       }
     }
   }
 )
 
-// Story - Main
 watch(
   () => selectMainVolume.value,
   (newValue) => {
+    episodeFilter.value = ''
     dataSelectMainCurrLoaded.value = false
     if (!cacheRecoveryMultiStage.value) {
       selectMainChapter.value = ''
@@ -597,17 +621,15 @@ watch(
     cacheRecoveryMultiStage.value = false
     dataMtFunc.resetMainVolume()
     if (newValue !== '') loadMainMainData2()
-    else {
-      dataSelectMainCurrIndex2.value = []
-    }
+    else dataSelectMainCurrIndex2.value = []
     dataSelectMainCurrLoaded.value = true
   }
 )
+
 watch(
   () => selectMainChapter.value,
   (newValue) => {
-    // console.log(newValue)
-
+    episodeFilter.value = ''
     dataSelectMainCurrLoaded.value = false
     if (newValue !== '') {
       if (selectType.value === 'main') loadMainMainDataStory()
@@ -624,7 +646,6 @@ watch(
   }
 )
 
-/* 搜索内容缓存 (instance 级) */
 onMounted(async () => {
   await loadAllData()
   loadEventData()
@@ -638,6 +659,7 @@ onMounted(async () => {
   selectMainVolume.value = searchCache.n_selectMainVolume
   selectMainChapter.value = searchCache.n_selectMainChapter
 })
+
 watch(
   () => [
     selectType.value,
@@ -659,239 +681,464 @@ watch(
 </script>
 
 <template>
-  <div v-if="!dataAllLoaded" class="search-loading">
+  <div v-if="!dataAllLoaded" class="loading-inline">
     <span class="pi pi-spin pi-spinner" /> Loading...
   </div>
-  <div v-if="dataAllLoaded">
-    <!-- h1 标题 -->
-    <h1 class="search-h1">
-      <span v-html="i18n.t('search-h1')"></span>
-    </h1>
+  <div v-else class="scenario-search-page">
+    <header class="search-hero">
+      <h1 class="search-h1" v-html="i18n.t('search-h1')" />
+      <p class="search-hero-sub">{{ $t('search-story-subtitle') }}</p>
+    </header>
 
-    <!-- 选择 select -->
-    <div class="search-select-div surface">
-      <PvFluid class="pv-fluid">
-        <span class="search-select-span-label">{{ $t('comp-search-scenario-select-1') }}</span>
-        <PvSelect
-          v-model="selectType"
-          size="small"
-          :placeholder="i18n.t('comp-search-select-placeholder')"
-          class="search-select-pv-select"
-          :options="optionsType"
-          :optionLabel="(i) => i18n.t('comp-search-scenario-option-' + i.value)"
-          optionValue="value"
-        />
-      </PvFluid>
-      <div class="pv-fluid-spacing" v-show="selectType !== ''"></div>
-      <PvFluid class="pv-fluid" v-if="selectType === 'event'">
-        <span class="search-select-span-label">{{ $t('comp-search-scenario-select-2') }}</span>
-        <PvSelect
-          v-model="selectEventName"
-          size="small"
-          filter
-          :placeholder="i18n.t('comp-search-select-placeholder')"
-          class="search-select-pv-select"
-          :options="dataSelectEventIndex"
-          optionLabel="label"
-          optionValue="value"
-        />
-      </PvFluid>
-      <template v-else-if="selectType === 'bond'">
-        <PvFluid class="pv-fluid">
-          <span class="search-select-span-label">{{ $t('comp-search-scenario-select-3') }}</span>
+    <LangToolbar :show-layout-toggle="false" :show-mt="true" />
+
+    <!-- Category Pills + Filter Card (with embedded Volume / Chapter / Event metadata) -->
+    <section class="search-filter-card surface">
+      <div class="category-pills" role="tablist" :aria-label="$t('comp-search-scenario-select-1')">
+        <button
+          v-for="cat in categoryOptions"
+          :key="cat.value"
+          type="button"
+          role="tab"
+          class="category-pill"
+          :class="{ active: selectType === cat.value }"
+          :aria-selected="selectType === cat.value"
+          @click="selectType = cat.value"
+        >
+          <span :class="['pi', cat.icon]" aria-hidden="true" />
+          <span>{{ $t(cat.labelKey) }}</span>
+        </button>
+      </div>
+
+      <!-- Cascading Filter Selectors + Metadata -->
+      <div v-if="selectType === 'event'" class="filter-fields">
+        <div class="filter-field">
+          <label class="filter-label">{{ $t('comp-search-scenario-select-2') }}</label>
           <PvSelect
-            v-model="selectBondChar"
-            size="small"
+            v-model="selectEventName"
             filter
             :placeholder="i18n.t('comp-search-select-placeholder')"
-            class="search-select-pv-select"
+            :options="dataSelectEventIndex"
+            optionLabel="label"
+            optionValue="value"
+            fluid
+          />
+          <ScenarioSearchChapterMetadata
+            v-if="selectEventName !== '' && dataSelectEventMetadata.get(selectEventName)"
+            :data="dataSelectEventMetadata.get(selectEventName)!"
+            :data-mt="dataMt.eventMetadata.value"
+            :embedded="true"
+          />
+        </div>
+      </div>
+
+      <div v-else-if="selectType === 'bond'" class="filter-fields">
+        <div class="filter-field">
+          <label class="filter-label">{{ $t('comp-search-scenario-select-3') }}</label>
+          <PvSelect
+            v-model="selectBondChar"
+            filter
+            :placeholder="i18n.t('comp-search-select-placeholder')"
             :options="dataSelectCharIndex"
             optionLabel="label"
             optionValue="value"
+            fluid
           />
-        </PvFluid>
+        </div>
+        <PvMessage v-if="selectBondChar === '10041'" severity="info" icon="pi pi-external-link">
+          <span>
+            Yay!&nbsp;<RouterLink to="/misakiii"
+              ><span style="text-decoration-line: underline">Misakiii!</span></RouterLink
+            >
+          </span>
+        </PvMessage>
+      </div>
 
-        <template v-if="selectBondChar === '10041'">
-          <div class="pv-fluid-spacing"></div>
-          <!-- REMINDED: INVASIVE CODE INSERTION -->
-          <PvMessage severity="info" icon="pi pi-external-link">
-            <span
-              >Yay!&nbsp;<RouterLink to="/misakiii"
-                ><span style="text-decoration-line: underline">Misakiii!</span></RouterLink
-              >
-            </span>
-          </PvMessage>
-        </template>
-      </template>
-      <template v-else-if="selectType === 'main'">
-        <PvFluid class="pv-fluid">
-          <span class="search-select-span-label">{{ $t('comp-search-scenario-select-4') }}</span>
+      <div v-else-if="selectType === 'main'" class="filter-fields filter-fields-grid">
+        <div class="filter-field">
+          <label class="filter-label">{{ $t('comp-search-scenario-select-4') }}</label>
           <PvSelect
             v-model="selectMainVolume"
-            size="small"
             filter
             :placeholder="i18n.t('comp-search-select-placeholder')"
-            class="search-select-pv-select"
             :options="dataSelectMainCurrIndex1"
             optionLabel="label"
             optionValue="value"
+            fluid
           />
-        </PvFluid>
-        <div class="pv-fluid-spacing" v-show="selectType === 'main'"></div>
-        <PvFluid class="pv-fluid">
-          <span class="search-select-span-label">{{ $t('comp-search-scenario-select-5') }}</span>
+          <ScenarioSearchChapterMetadata
+            v-if="selectMainVolumeMetadata"
+            :data="selectMainVolumeMetadata"
+            :data-mt="dataMt.mainVolumeMetadata.value"
+            :embedded="true"
+          />
+        </div>
+        <div class="filter-field">
+          <label class="filter-label">{{ $t('comp-search-scenario-select-5') }}</label>
           <PvSelect
             v-model="selectMainChapter"
-            size="small"
             filter
+            :disabled="selectMainVolume === ''"
             :placeholder="i18n.t('comp-search-select-placeholder')"
-            class="search-select-pv-select"
             :options="dataSelectMainCurrIndex2"
             optionLabel="label"
             optionValue="value"
+            fluid
           />
-        </PvFluid>
-      </template>
-      <PvFluid class="pv-fluid" v-else-if="selectType !== ''">
-        <span class="search-select-span-label">{{ $t('comp-search-scenario-select-6') }}</span>
-        <PvSelect
-          v-model="selectMainChapter"
-          size="small"
-          filter
-          :placeholder="i18n.t('comp-search-select-placeholder')"
-          class="search-select-pv-select"
-          :options="dataSelectMainCurrIndex2"
-          optionLabel="label"
-          optionValue="value"
-        />
-      </PvFluid>
+          <ScenarioSearchChapterMetadata
+            v-if="selectMainChapterMetadata"
+            :data="selectMainChapterMetadata"
+            :data-mt="dataMt.mainChapterMetadata.value"
+            :embedded="true"
+          />
+        </div>
+      </div>
+
+      <div v-else-if="selectType !== ''" class="filter-fields">
+        <div class="filter-field">
+          <label class="filter-label">{{ $t('comp-search-scenario-select-6') }}</label>
+          <PvSelect
+            v-model="selectMainChapter"
+            filter
+            :placeholder="i18n.t('comp-search-select-placeholder')"
+            :options="dataSelectMainCurrIndex2"
+            optionLabel="label"
+            optionValue="value"
+            fluid
+          />
+          <ScenarioSearchChapterMetadata
+            v-if="selectMainChapterMetadata"
+            :data="selectMainChapterMetadata"
+            :data-mt="dataMt.mainChapterMetadata.value"
+            :embedded="true"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Empty prompt when nothing selected yet -->
+    <div v-if="!selectType" class="empty-state surface">
+      <span class="pi pi-compass empty-state-icon" aria-hidden="true" />
+      <p class="empty-state-text">{{ $t('search-story-pick-category') }}</p>
     </div>
 
-    <!-- 显示结果 -->
-    <div v-if="selectType === 'event'">
-      <div v-loading="!dataSelectEventLoaded" :key="uiLang">
-        <h2>{{ $t('comp-search-scenario-result') }}</h2>
-        <ScenarioSearchChapterMetadata
-          :data="dataSelectEventMetadata.get(selectEventName)!"
-          :data-mt="dataMt.eventMetadata.value"
-          v-if="selectEventName !== ''"
-        />
-        <div :key="uiLang + '_' + selectEventName" class="search-results-list search-event">
-          <ScenarioSearchEntryEvent
-            :data_no="idx + 1"
-            :data="entry"
-            :data-mt="dataMt.eventStory.value[idx]"
-            v-for="(entry, idx) in dataSelectEventStory.get(selectEventName)"
-            :key="idx"
-          />
-        </div>
-      </div>
+    <div v-else-if="!hasSelectedTarget" class="empty-state surface">
+      <span class="pi pi-filter empty-state-icon" aria-hidden="true" />
+      <p class="empty-state-text">{{ $t('search-story-pick-target') }}</p>
     </div>
-    <div v-else-if="selectType === 'bond'">
-      <div v-loading="!dataSelectBondLoaded" :key="uiLang">
-        <h2>{{ $t('comp-search-scenario-select-result') }}</h2>
-        <template v-if="selectBondChar">
-          <div class="bond-char-sheet">
-            <CharacterSheet :is-mmt="false" :char-id="selectBondChar" />
-          </div>
-          <div :key="uiLang + '_' + selectBondChar" class="search-results-list">
-            <ScenarioSearchEntryBond
-              :char_id="selectBondChar"
-              :data_no="idx + 1"
-              :data="entry"
-              :data-mt="dataMt.bondStory.value[idx].name"
-              :is-l2d="entry.id === dataBondL2dData[selectBondChar]"
-              v-for="(entry, idx) in dataSelectMmt.get(selectBondChar)"
-              :key="idx"
+
+    <!-- Results Section -->
+    <template v-else>
+      <div class="results-bar">
+        <h2 class="results-heading">
+          <span>{{ $t('comp-search-scenario-select-result') }}</span>
+          <span v-if="totalCurrentResults > 0" class="results-count">
+            {{
+              episodeFilter
+                ? `${filteredCurrentCount} / ${totalCurrentResults}`
+                : totalCurrentResults
+            }}
+          </span>
+        </h2>
+
+        <div class="results-tools">
+          <IconField v-if="totalCurrentResults > 5" class="episode-filter-field">
+            <InputIcon class="pi pi-search" />
+            <PvInputText
+              v-model="episodeFilter"
+              size="small"
+              :placeholder="$t('search-story-filter-episodes')"
+              :aria-label="$t('search-story-filter-episodes')"
             />
-          </div>
-        </template>
+          </IconField>
+
+          <button
+            v-if="selectType !== 'bond' && totalCurrentResults > 0 && currentListHasAnyDesc"
+            type="button"
+            class="desc-toggle-btn"
+            :class="{ active: setting.show_story_desc }"
+            :aria-pressed="setting.show_story_desc"
+            @click="setting.show_story_desc = !setting.show_story_desc"
+          >
+            <span class="pi pi-align-left" aria-hidden="true" />
+            <span>{{ $t('search-story-toggle-desc') }}</span>
+          </button>
+        </div>
       </div>
-    </div>
-    <div v-else-if="selectType === 'main'">
-      <div v-loading="!dataSelectMainCurrLoaded" :key="uiLang">
-        <h2>{{ $t('comp-search-scenario-select-result') }}</h2>
-        <ScenarioSearchChapterMetadata
-          :data="selectMainVolumeMetadata"
-          :data-mt="dataMt.mainVolumeMetadata.value"
-          :section-label="$t('comp-search-scenario-select-4').replace(/[:：]\s*$/, '')"
-          v-if="selectMainVolumeMetadata"
-        />
-        <ScenarioSearchChapterMetadata
-          :data="selectMainChapterMetadata"
-          :data-mt="dataMt.mainChapterMetadata.value"
-          :section-label="$t('comp-search-scenario-select-5').replace(/[:：]\s*$/, '')"
-          v-if="selectMainChapterMetadata"
-        />
-        <div :key="uiLang + '_' + selectMainChapter" class="search-results-list">
+
+      <!-- EVENT -->
+      <div v-if="selectType === 'event'">
+        <div :class="isEventCompact ? 'search-results-grid' : 'search-results-list'">
           <ScenarioSearchEntryEvent
+            v-for="{ entry, idx } in currentEventStories"
+            :key="`${entry.id}-${idx}`"
             :data_no="idx + 1"
             :data="entry"
-            :data-mt="dataMt.mainStory.value[idx]"
-            v-for="(entry, idx) in dataSelectMainCurrStory"
-            :key="idx"
+            :data-mt="dataMt.eventStory.value[idx] || dataMt.GetDefaultData()"
+            :compact="isEventCompact"
           />
         </div>
       </div>
-    </div>
-    <div v-else-if="selectType !== ''">
-      <div v-loading="!dataSelectMainCurrLoaded" :key="uiLang">
-        <h2>{{ $t('comp-search-scenario-select-result') }}</h2>
-        <ScenarioSearchChapterMetadata
-          :data="selectMainChapterMetadata"
-          :data-mt="dataMt.mainChapterMetadata.value"
-          v-if="selectMainChapterMetadata"
-        />
-        <div :key="uiLang + '_' + selectMainChapter" class="search-results-list">
-          <ScenarioSearchEntryEvent
+
+      <!-- BOND -->
+      <div v-else-if="selectType === 'bond'">
+        <div class="bond-char-sheet">
+          <CharacterSheet :is-mmt="false" :char-id="selectBondChar" />
+        </div>
+        <div class="search-results-grid">
+          <ScenarioSearchEntryBond
+            v-for="{ entry, idx } in currentBondStories"
+            :key="`${entry.id}-${idx}`"
+            :char_id="selectBondChar"
             :data_no="idx + 1"
             :data="entry"
-            :data-mt="dataMt.mainStory.value[idx]"
-            v-for="(entry, idx) in dataSelectMainCurrStory"
-            :key="idx"
+            :data-mt="dataMt.bondStory.value[idx]?.name || {}"
+            :is-l2d="entry.id === dataBondL2dData[selectBondChar]"
           />
         </div>
       </div>
-    </div>
+
+      <!-- MAIN / SIDE / SHORT -->
+      <div v-else>
+        <div :class="isMainCompact ? 'search-results-grid' : 'search-results-list'">
+          <ScenarioSearchEntryEvent
+            v-for="{ entry, idx } in currentMainStories"
+            :key="`${entry.id}-${idx}`"
+            :data_no="idx + 1"
+            :data="entry"
+            :data-mt="dataMt.mainStory.value[idx] || dataMt.GetDefaultData()"
+            :compact="isMainCompact"
+          />
+        </div>
+      </div>
+
+      <div
+        v-if="totalCurrentResults > 0 && filteredCurrentCount === 0"
+        class="empty-state surface"
+      >
+        <span class="pi pi-search empty-state-icon" aria-hidden="true" />
+        <p class="empty-state-text">{{ $t('search-no-results') }}</p>
+      </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.search-select-div {
-  width: 100%;
-  max-width: 44rem;
-  margin: 0 auto 2rem;
-  padding: 1rem 1.25rem;
+.scenario-search-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
-.search-loading {
+.search-hero {
   text-align: center;
+  margin-bottom: 0.25rem;
+}
+
+.search-hero .search-h1 {
+  margin-bottom: 0.35rem;
+}
+
+.search-hero-sub {
+  margin: 0;
+  font-size: 0.875rem;
   color: var(--text-muted);
-  padding: 3rem 0;
+}
+
+.search-filter-card {
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.category-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.category-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-muted);
+  color: var(--text-color);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.category-pill:hover {
+  border-color: var(--p-primary-400);
+}
+
+.category-pill.active {
+  background: color-mix(in srgb, var(--p-primary-500) 14%, var(--surface-card));
+  border-color: color-mix(in srgb, var(--p-primary-500) 55%, var(--border-color));
+  color: var(--p-primary-600);
+  font-weight: 600;
+}
+
+:root.p-dark .category-pill.active {
+  background: color-mix(in srgb, var(--p-primary-500) 22%, var(--surface-card));
+  border-color: color-mix(in srgb, var(--p-primary-400) 55%, var(--border-color));
+  color: var(--p-primary-300);
+}
+
+.filter-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.filter-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.filter-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.results-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.results-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.results-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.results-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.episode-filter-field {
+  width: 15rem;
+  max-width: 100%;
+}
+
+.desc-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--surface-card);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.desc-toggle-btn.active {
+  background: color-mix(in srgb, var(--p-primary-500) 12%, var(--surface-card));
+  border-color: color-mix(in srgb, var(--p-primary-500) 45%, var(--border-color));
+  color: var(--p-primary-600);
+  font-weight: 600;
+}
+
+:root.p-dark .desc-toggle-btn.active {
+  color: var(--p-primary-300);
 }
 
 .search-results-list {
   display: flex;
   flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.25rem;
+}
+
+.search-results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
   gap: 0.75rem;
-  margin-top: 1rem;
+  margin-top: 0.25rem;
 }
 
 .bond-char-sheet {
-  margin-bottom: 1rem;
+  margin-bottom: 0.875rem;
 }
 
-.search-event {
-  max-width: 1200px;
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.6rem;
+  padding: 2.5rem 1.25rem;
 }
 
-@media screen and (max-width: 700px) {
-  .search-event {
-    max-width: 100%;
+.empty-state-icon {
+  font-size: 1.75rem;
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
+.empty-state-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  .filter-fields-grid {
+    grid-template-columns: 1fr;
   }
-
-  .search-select-div {
-    padding: 0.75rem;
+  .search-filter-card {
+    padding: 0.85rem;
+  }
+  .episode-filter-field {
+    width: 100%;
   }
 }
 </style>

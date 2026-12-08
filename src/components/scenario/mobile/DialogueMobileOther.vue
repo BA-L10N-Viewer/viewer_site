@@ -1,34 +1,28 @@
 <script setup lang="ts">
-/* title place st stm nextEpisode na */
+/* Stacked (interlinear) title / place / st / stm / nextEpisode / na / video row */
+import { computed, inject, type PropType, type Ref } from 'vue'
 import DialogueInfo from '@/components/scenario/DialogueInfo.vue'
+import DialogueCmdEntryVideo from '@/components/scenario/cmd/DialogueCmdEntryVideo.vue'
+import MultiLangText from '@/components/genetic/MultiLangText.vue'
+import { activeLangs } from '@/tool/ConstantComputed'
+import { NexonLangShortLabel } from '@/tool/Constant'
 import {
-  i18nLangAll,
-  i18nToUiLangAll,
-  listOfPosOfSelectedLangForMobile,
-  numberOfSelectedLangForMobile
-} from '@/tool/ConstantComputed'
-import {
-  getNexonL10nData,
-  replaceStoryLineUsernameBlank,
+  extractVideoIdFromScript,
   getScenarioVideoPaths,
-  extractVideoIdFromScript
+  replaceStoryLineUsernameBlank
 } from '@/tool/StoryTool'
-
-import { defineProps, inject, type PropType, type Ref } from 'vue'
+import { symbolForScenarioMtData } from '@/tool/translate/MtUtils'
+import type { MlForScenario } from '@/types/MachineTranslation'
 import type {
   CommonStoryDataDialogDataType,
   CommonStoryDataDialogTextColor,
   NexonL10nData,
   NexonL10nDataLang
 } from '@/types/OutsourcedData'
-import ScenarioTranslatedDialogue from '@/components/DialogueTranslated.vue'
-import type { MlForScenario } from '@/types/MachineTranslation'
-import { symbolForScenarioMtData } from '@/tool/translate/MtUtils'
-import DialogueCmdEntryVideo from '@/components/scenario/cmd/DialogueCmdEntryVideo.vue'
 
 const props = defineProps({
   dialogueContent: {
-    type: {} as PropType<NexonL10nData>,
+    type: Object as PropType<NexonL10nData>,
     required: true
   },
   dialogueSelectionGroup: {
@@ -61,60 +55,69 @@ const props = defineProps({
   }
 })
 
-let ML_table: Ref<MlForScenario> = inject(symbolForScenarioMtData)!
+const ML_table: Ref<MlForScenario> = inject(symbolForScenarioMtData)!
 
-const htmlTdClassName = (() => {
-  if (props.dialogueDataType === 'title' || props.dialogueDataType === 'nextEpisode') {
-    return { 'story-dialogue-center': true }
-  } else if (props.dialogueDataType === 'na') {
-    return { 'story-dialogue-na': true }
-  } else {
-    return { 'story-dialogue-other': true }
+const mtDialogueByLang = computed<Partial<Record<NexonL10nDataLang, string>>>(() => {
+  const result: Partial<Record<NexonL10nDataLang, string>> = {}
+  const key = String(props.entry_pos)
+  for (const lang of activeLangs.value) {
+    const val = ML_table.value[lang]?.get(key)?.dialogue
+    if (val) result[lang] = val
   }
-})()
+  return result
+})
+
+const tdClass = computed(() => {
+  if (props.dialogueDataType === 'title' || props.dialogueDataType === 'nextEpisode') {
+    return 'story-dialogue-center'
+  }
+  if (props.dialogueDataType === 'na') {
+    return 'story-dialogue-na'
+  }
+  return 'story-dialogue-other'
+})
+
+const uniqueVideos = computed(() => {
+  const vid = extractVideoIdFromScript(props.dialogueScript)
+  const grouped = new Map<string, { paths: [string, string]; langs: NexonL10nDataLang[] }>()
+  for (const lang of activeLangs.value) {
+    const paths = getScenarioVideoPaths(vid, lang)
+    const key = `${paths[0]}|${paths[1]}`
+    const existing = grouped.get(key)
+    if (existing) {
+      existing.langs.push(lang)
+    } else {
+      grouped.set(key, { paths, langs: [lang] })
+    }
+  }
+  return Array.from(grouped.values())
+})
 </script>
 
 <template>
-  <td colspan="2" :class="htmlTdClassName" v-if="dialogueDataType !== 'video'">
-    <template v-for="(langIdx, idx) in listOfPosOfSelectedLangForMobile" :key="langIdx">
-      <template v-if="(i18nLangAll[langIdx] as string) !== 'null'">
-        <span :lang="i18nToUiLangAll[langIdx]">
-          <ScenarioTranslatedDialogue
-            :content-original="
-              replaceStoryLineUsernameBlank(getNexonL10nData(dialogueContent, i18nLangAll[langIdx]))
-            "
-            :content-original-lang="i18nToUiLangAll[langIdx]"
-            :content-translated="
-              ML_table[i18nLangAll[langIdx] as NexonL10nDataLang].get(String(entry_pos))?.[
-                'dialogue'
-              ] || ''
-            "
-            :is_after_br="true"
-          />
-        </span>
-        <hr class="mobile-lang-hr" v-if="!(idx + 1 === numberOfSelectedLangForMobile)" />
-      </template>
-    </template>
+  <td v-if="dialogueDataType !== 'video'" colspan="2" :class="tdClass">
+    <MultiLangText
+      :data="dialogueContent"
+      :mt="mtDialogueByLang"
+      :transform="replaceStoryLineUsernameBlank"
+      align="center"
+      :inverted="true"
+    />
     <DialogueInfo
       :dialogue-selection-to-group="dialogueSelectionToGroup"
       :dialogue-selection-group="dialogueSelectionGroup"
       :dialogue-absolute-pos="dialogueAbsolutePos"
     />
   </td>
-  <td colspan="2" v-else>
-    <template v-for="(langIdx, idx) in listOfPosOfSelectedLangForMobile" :key="langIdx">
-      <template v-if="(i18nLangAll[langIdx] as string) !== 'null'">
-        <DialogueCmdEntryVideo
-          :data="
-            getScenarioVideoPaths(
-              extractVideoIdFromScript(props.dialogueScript),
-              i18nLangAll[langIdx]
-            )
-          "
-        />
-        <hr class="mobile-lang-hr" v-if="!(idx + 1 === numberOfSelectedLangForMobile)" />
-      </template>
-    </template>
+  <td v-else colspan="2" class="scenario-video-cell">
+    <div v-for="(video, idx) in uniqueVideos" :key="idx" class="scenario-video-item">
+      <div v-if="uniqueVideos.length > 1" class="scenario-video-chips">
+        <span v-for="lang in video.langs" :key="lang" class="video-lang-chip">
+          {{ NexonLangShortLabel[lang] }}
+        </span>
+      </div>
+      <DialogueCmdEntryVideo :data="video.paths" />
+    </div>
   </td>
 </template>
 
@@ -122,6 +125,34 @@ const htmlTdClassName = (() => {
 td {
   color: var(--scenario-other-text);
   background-color: var(--scenario-other-bg);
+}
+
+.scenario-video-cell {
+  background-color: var(--surface-card);
+  color: var(--text-color);
+}
+
+.scenario-video-item + .scenario-video-item {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.scenario-video-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.35rem;
+}
+
+.video-lang-chip {
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: var(--ml-chip-bg);
+  border: 1px solid var(--ml-chip-border);
+  color: var(--ml-chip-text);
 }
 
 .story-dialogue-center {

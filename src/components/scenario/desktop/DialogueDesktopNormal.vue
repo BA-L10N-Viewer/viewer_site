@@ -1,39 +1,29 @@
 <script setup lang="ts">
-/* speaker */
-import { computed, defineProps, inject, defineAsyncComponent } from 'vue'
+/* Parallel (columns) speaker row: 1 speaker cell + N language cells */
+import { computed, inject, type PropType, type Ref } from 'vue'
 import DialogueInfo from '@/components/scenario/DialogueInfo.vue'
-import DialogueIcon from '@/components/DialogueIcon.vue'
-import {
-  getScenarioCharacterSmallPortraitPath,
-  getScenarioPopupFilenamePath
-} from '@/tool/StoryTool'
-import ScenarioTranslatedDialogue from '@/components/DialogueTranslated.vue'
 import DialogueCmdEntry from '@/components/scenario/DialogueCmdEntry.vue'
+import ScenarioSpeakerCell from '@/components/scenario/ScenarioSpeakerCell.vue'
+import MultiLangText from '@/components/genetic/MultiLangText.vue'
+import { activeLangs } from '@/tool/ConstantComputed'
+import { getScenarioPopupFilenamePath, replaceStoryLineUsernameBlank } from '@/tool/StoryTool'
 import { symbolForScenarioUiDataDisplayType } from '@/tool/components/Scenario'
-import { useSetting } from '@/stores/setting'
-import { useDialog } from 'primevue'
-import { useI18n } from 'vue-i18n'
+import { symbolForScenarioMtData } from '@/tool/translate/MtUtils'
 import { mapDialogueTextColor } from '@/tool/Theme'
+import type { MlForScenario } from '@/types/MachineTranslation'
+import type {
+  CommonStoryDataDialogTextColor,
+  NexonL10nData,
+  NexonL10nDataLang
+} from '@/types/OutsourcedData'
 
 const props = defineProps({
-  dialogueLang: {
-    type: String,
-    required: true
-  },
   dialogueCharacter: {
-    type: String,
-    required: true
-  },
-  dialogueCharacterTranslated: {
-    type: String,
+    type: Object as PropType<NexonL10nData>,
     required: true
   },
   dialogueCharacterNickname: {
-    type: String,
-    required: true
-  },
-  dialogueCharacterNicknameTranslated: {
-    type: String,
+    type: Object as PropType<NexonL10nData>,
     required: true
   },
   dialogueCharacterImage: {
@@ -41,11 +31,7 @@ const props = defineProps({
     required: true
   },
   dialogueContent: {
-    type: String,
-    required: true
-  },
-  dialogueContentTranslated: {
-    type: String,
+    type: Object as PropType<NexonL10nData>,
     required: true
   },
   dialogueSelectionGroup: {
@@ -57,7 +43,11 @@ const props = defineProps({
     required: true
   },
   dialogueTextColor: {
-    type: String,
+    type: String as PropType<CommonStoryDataDialogTextColor>,
+    required: true
+  },
+  entry_pos: {
+    type: Number,
     required: true
   },
   dialogueAbsolutePos: {
@@ -74,83 +64,36 @@ const props = defineProps({
   }
 })
 
+const ML_table: Ref<MlForScenario> = inject(symbolForScenarioMtData)!
 const scenarioDisplayMode = inject(symbolForScenarioUiDataDisplayType)!
-const setting = useSetting()
-const i18n = useI18n()
-const dialogueCharacterNicknameDisplay = computed<string>(() => {
-  const translation = props.dialogueCharacterNicknameTranslated
 
-  // 仅显示翻译
-  if (setting.auto_i18n_showauto) {
-    if (translation !== '') {
-      return `<span lang="${setting.auto_i18n_lang}">${props.dialogueCharacterNicknameTranslated}</span>`
-    } else {
-      return `<span lang="${props.dialogueLang}">${props.dialogueCharacterNickname}</span>`
-    }
-  } else {
-    if (props.dialogueCharacterNicknameTranslated !== '' && !setting.auto_i18n_showauto) {
-      return `<span lang="${props.dialogueLang}">${props.dialogueCharacterNickname}</span>&nbsp;/&nbsp;<span lang="${setting.auto_i18n_lang}">${props.dialogueCharacterNicknameTranslated}</span>`
-    } else {
-      return `<span lang="${props.dialogueLang}">${props.dialogueCharacterNickname}</span>`
-    }
+const mtDialogueByLang = computed<Partial<Record<NexonL10nDataLang, string>>>(() => {
+  const result: Partial<Record<NexonL10nDataLang, string>> = {}
+  const key = String(props.entry_pos)
+  for (const lang of activeLangs.value) {
+    const val = ML_table.value[lang]?.get(key)?.dialogue
+    if (val) result[lang] = val
   }
+  return result
 })
 
-const componentDialogVoiceDetail = defineAsyncComponent(
-  () => import('../ScenarioDialogueCharacterDialog.vue')
-)
-const pvDialog = useDialog()
-function showCharacterDetailDialog() {
-  pvDialog.open(componentDialogVoiceDetail, {
-    props: {
-      header: i18n.t('comp-scenario-character-dialog-title'),
-      modal: true,
-      closable: true,
-      dismissableMask: true,
-      draggable: false,
-      style: {
-        width: '50vw'
-      },
-      breakpoints: {
-        '800px': '90vw'
-      }
-    },
-    data: {
-      data_type: 'desktop',
-      langs: [props.dialogueLang],
-      characterName: [props.dialogueCharacter],
-      characterNickname: [props.dialogueCharacterNickname],
-      characterNameTranslated: [props.dialogueCharacterTranslated],
-      characterNicknameTranslated: [props.dialogueCharacterNicknameTranslated]
-    }
-  })
-}
+const mappedTextColor = computed(() => mapDialogueTextColor(props.dialogueTextColor))
 </script>
 
 <template>
-  <td :lang="dialogueLang" class="scenario-speaker scenario-dialogue">
-    <div
-      class="speaker-trigger"
-      v-tooltip.hover.right="{
-        value: dialogueCharacterNicknameDisplay,
-        escape: false,
-        autoHide: false,
-        pt: { root: { style: { maxWidth: '20em' } } }
-      }"
-      @click="showCharacterDetailDialog()"
-      v-if="dialogueCharacter !== ''"
-    >
-      <DialogueIcon :icon-url="getScenarioCharacterSmallPortraitPath(dialogueCharacterImage)" />
-      <ScenarioTranslatedDialogue
-        :content-original="dialogueCharacter"
-        :content-translated="dialogueCharacterTranslated"
-        :content-original-lang="dialogueLang"
-        :style="{ color: mapDialogueTextColor(dialogueTextColor) }"
-      />
-    </div>
-  </td>
-  <td :lang="dialogueLang" class="scenario-text scenario-dialogue">
-    <template v-if="dialogueSoundFilename !== '' && scenarioDisplayMode === 0">
+  <ScenarioSpeakerCell
+    :dialogue-character="dialogueCharacter"
+    :dialogue-character-nickname="dialogueCharacterNickname"
+    :dialogue-character-image="dialogueCharacterImage"
+    :dialogue-text-color="dialogueTextColor"
+    :entry-pos="entry_pos"
+  />
+  <td
+    v-for="(lang, idx) in activeLangs"
+    :key="lang"
+    class="scenario-text scenario-dialogue"
+  >
+    <template v-if="idx === 0 && dialogueSoundFilename !== '' && scenarioDisplayMode === 0">
       <DialogueCmdEntry
         :data-entry="{
           ActualPos: -1,
@@ -160,20 +103,24 @@ function showCharacterDetailDialog() {
         }"
       />
     </template>
-    <template v-if="dialoguePopupFilename">
+    <template v-if="idx === 0 && dialoguePopupFilename">
       <img
         :src="getScenarioPopupFilenamePath(dialoguePopupFilename)"
         class="momotalk-dialogue-img"
       />
       <br />
     </template>
-    <ScenarioTranslatedDialogue
-      :content-original="dialogueContent"
-      :content-original-lang="dialogueLang"
-      :content-translated="dialogueContentTranslated"
-      :style="{ color: mapDialogueTextColor(dialogueTextColor) }"
+    <MultiLangText
+      :data="dialogueContent"
+      :mt="mtDialogueByLang"
+      :langs="[lang]"
+      :transform="replaceStoryLineUsernameBlank"
+      :show-chips="false"
+      role-mode="primary"
+      :primary-color="mappedTextColor"
     />
     <DialogueInfo
+      v-if="idx === 0"
       :dialogue-selection-to-group="dialogueSelectionToGroup"
       :dialogue-selection-group="dialogueSelectionGroup"
       :dialogue-absolute-pos="dialogueAbsolutePos"
@@ -181,14 +128,4 @@ function showCharacterDetailDialog() {
   </td>
 </template>
 
-<style scoped>
-.speaker-trigger {
-  cursor: pointer;
-  padding: 0.25rem;
-  border-radius: var(--radius-sm);
-  transition: background-color 0.15s ease;
-}
-.speaker-trigger:hover {
-  background: var(--surface-hover);
-}
-</style>
+<style scoped></style>

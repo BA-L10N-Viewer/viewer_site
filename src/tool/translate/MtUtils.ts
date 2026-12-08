@@ -1,41 +1,24 @@
-import type { NexonL10nDataLang, NexonL10nDataLangOfUi } from '@/types/OutsourcedData'
-import { i18nLangAll } from '@/tool/ConstantComputed'
+import type { NexonL10nDataLang } from '@/types/OutsourcedData'
+import type { MtCommand, MtTaskAction } from '@/stores/i18nTlControl'
 import { MAX_RETRY_DEPTH } from '@/tool/HttpRequest'
 import type { InjectionKey, Ref } from 'vue'
 import type { MlForMomotalk, MlForScenario } from '@/types/MachineTranslation'
 
-type funcAsyncTypeOfPiniaWatcher =
-  | ((lang: NexonL10nDataLangOfUi) => Promise<void>)
-  | ((lang: NexonL10nDataLang) => Promise<void>)
-type funcSyncTypeOfPiniaWatcher =
-  | ((lang: NexonL10nDataLangOfUi) => void)
-  | ((lang: NexonL10nDataLang) => void)
-export async function mtPiniaWatchCallback(
-  watcherNewValue: [string, string, string, string, string],
-  funcUpdate: funcAsyncTypeOfPiniaWatcher,
-  funcClear: funcSyncTypeOfPiniaWatcher,
-  funcStatusSetToComplete: (variable: string) => void
+export async function mtCommandWatchCallback(
+  command: MtCommand | null,
+  funcUpdate: (lang: NexonL10nDataLang) => Promise<void>,
+  funcClear: (lang: NexonL10nDataLang) => void,
+  markComplete: (lang: NexonL10nDataLang, action?: MtTaskAction) => void
 ) {
-  let translateFirstTime = false
-
-  for (let i = 0; i < 5; i++) {
-    if (!translateFirstTime) {
-      if (watcherNewValue[i].startsWith('t')) {
-        if ((i18nLangAll.value[i] as string) !== 'null') {
-          await funcUpdate(i18nLangAll.value[i])
-          funcStatusSetToComplete(`i18n_l${i + 1}`)
-
-          translateFirstTime = true
-        }
-      }
+  if (!command) return
+  try {
+    if (command.action === 'translate') {
+      await funcUpdate(command.lang)
+    } else if (command.action === 'clear') {
+      funcClear(command.lang)
     }
-
-    if (watcherNewValue[i].startsWith('c')) {
-      funcClear(i18nLangAll.value[i])
-
-      // console.log(i18nLangAll.value[i])
-      funcStatusSetToComplete(`i18n_l${i + 1}`)
-    }
+  } finally {
+    markComplete(command.lang, command.action)
   }
 }
 
@@ -83,13 +66,13 @@ export async function requestApi<ResponseType>(
     clearTimeout(timeoutId)
 
     if (!response.ok) {
-      return (await requestApi(url, timeout, depth + 1)) as ResponseType
+      return (await requestApi(url, timeout, blankData, depth + 1)) as ResponseType
     } else {
       return (await response.json()) as ResponseType
     }
   } catch (e) {
     console.error(`ML Service (${url}): ${e}`)
-    return (await requestApi(url, timeout, depth + 1)) as ResponseType
+    return (await requestApi(url, timeout, blankData, depth + 1)) as ResponseType
   }
 }
 

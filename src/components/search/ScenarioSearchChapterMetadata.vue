@@ -1,90 +1,106 @@
 <script setup lang="ts">
 import { computed, type PropType } from 'vue'
 import type { NexonL10nData } from '@/types/OutsourcedData'
-import { useWindowSize } from '@vueuse/core'
-import { MOBILE_WIDTH } from '@/tool/Constant'
-import NexonI18nDataOutput from '@/components/genetic/NexonI18nDataOutput.vue'
+import { activeLangs } from '@/tool/ConstantComputed'
+import { isMissingL10nText, replaceStoryLineUsernameBlank } from '@/tool/StoryTool'
+import MultiLangText from '@/components/genetic/MultiLangText.vue'
 
-defineProps({
+const props = defineProps({
   data: {
     type: Object as PropType<Record<'name' | 'desc', NexonL10nData>>,
     required: true
   },
   dataMt: {
-    type: Object as PropType<Record<'name' | 'desc', NexonL10nData>>,
+    type: Object as PropType<Record<'name' | 'desc', Partial<NexonL10nData>>>,
     required: true
   },
   sectionLabel: {
     type: String,
     default: ''
+  },
+  embedded: {
+    type: Boolean,
+    default: false
   }
 })
 
-const isMobile = computed(() => useWindowSize().width.value <= MOBILE_WIDTH)
+const hasDesc = computed(() =>
+  activeLangs.value.some(
+    (lang) =>
+      !isMissingL10nText(props.data?.desc?.[lang]) || !isMissingL10nText(props.dataMt?.desc?.[lang])
+  )
+)
 </script>
 
 <template>
-  <div class="meta-block">
-    <p v-if="sectionLabel" class="meta-label">{{ sectionLabel }}</p>
-    <table class="datasheet" v-if="!isMobile">
-      <tr>
-        <td class="datasheet-title">
-          {{ $t('comp-search-scenario-datasheet-item-1') }}
-        </td>
-        <td>
-          <ul class="datasheet-data-ul">
-            <NexonI18nDataOutput :data="data.name" :data-mt="dataMt.name" html-element-name="li" />
-          </ul>
-        </td>
-      </tr>
-      <tr>
-        <td class="datasheet-title">
-          {{ $t('comp-search-scenario-datasheet-item-2') }}
-        </td>
-        <td>
-          <ul class="datasheet-data-ul">
-            <NexonI18nDataOutput :data="data.desc" :data-mt="dataMt.desc" html-element-name="li" />
-          </ul>
-        </td>
-      </tr>
-    </table>
-    <table class="datasheet" v-else>
-      <tr>
-        <td class="datasheet-title">{{ $t('comp-search-scenario-datasheet-item-1') }}</td>
-      </tr>
-      <tr>
-        <td>
-          <ul class="datasheet-data-ul">
-            <NexonI18nDataOutput :data="data.name" :data-mt="dataMt.name" html-element-name="li" />
-          </ul>
-        </td>
-      </tr>
-      <tr>
-        <td class="datasheet-title">{{ $t('comp-search-scenario-datasheet-item-2') }}</td>
-      </tr>
-      <tr>
-        <td>
-          <ul class="datasheet-data-ul">
-            <NexonI18nDataOutput :data="data.desc" :data-mt="dataMt.desc" html-element-name="li" />
-          </ul>
-        </td>
-      </tr>
-    </table>
-  </div>
+  <section class="meta-card" :class="embedded ? 'meta-card-embedded' : 'surface'">
+    <div v-if="sectionLabel" class="meta-label">{{ sectionLabel }}</div>
+    <div class="meta-title">
+      <MultiLangText :data="data.name" :mt="dataMt.name" :hide-missing-refs="true" />
+    </div>
+    <div v-if="hasDesc" class="meta-desc">
+      <MultiLangText
+        :data="data.desc"
+        :mt="dataMt.desc"
+        :transform="replaceStoryLineUsernameBlank"
+        :hide-missing-refs="true"
+        :hide-if-all-missing="true"
+      />
+    </div>
+  </section>
 </template>
 
 <style scoped>
-.meta-block {
-  margin-bottom: 1rem;
+.meta-card {
+  padding: 1rem 1.25rem;
+  margin-bottom: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
+
+.meta-card-embedded {
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0;
+  margin-top: 0.25rem;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
 .meta-label {
-  font-size: 0.8125rem;
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: var(--surface-card);
+  border: 1px solid var(--border-color);
   color: var(--text-muted);
-  margin: 0 0 0.375rem;
 }
-.datasheet-data-ul {
-  margin: 0;
-  padding: 0 0 0 1.25em;
+
+.meta-title :deep(.ml-primary) {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  line-height: 1.45;
+}
+
+.meta-title :deep(.ml-ref) {
+  font-size: 0.85rem;
+}
+
+.meta-desc {
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.85rem;
+}
+
+.meta-desc :deep(.ml-primary) {
+  color: var(--text-color);
+  line-height: 1.55;
 }
 </style>

@@ -1,51 +1,46 @@
 <script setup lang="ts">
-import { onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import CharacterProfileUi from '@/components/profile/CharacterProfileUi.vue'
-import L10nFab from '@/components/setting/L10nFab.vue'
 import { AppPageCategoryToI18nCode, changeAppPageTitle } from '@/tool/AppTitleChanger'
 import { useSetting } from '@/stores/setting'
 import { DirectoryDataCommonFileIndexStu } from '@/tool/PreFetchedData'
 import { allLangcodeOfSchaleDbBySiteUiLang } from '@/tool/Constant'
 import type { SchaleDbL10nData } from '@/types/OutsourcedData'
-import { useI18n } from 'vue-i18n'
 
 const setting = useSetting()
 const i18n = useI18n()
 const route = useRoute()
-const charId = String(route.params.charId)
 
-const charData = DirectoryDataCommonFileIndexStu.value
+const charId = computed(() => String(route.params.charId))
+const stopTitleWatch = ref<() => void>(() => {})
 
 onMounted(() => {
-  watch(
-    () => setting.ui_lang,
-    (newValue) => {
-      if (charData[charId]) {
+  stopTitleWatch.value = watch(
+    () => [setting.ui_lang, charId.value] as const,
+    ([uiLang, id]) => {
+      const charData = DirectoryDataCommonFileIndexStu.value
+      if (charData[id]) {
         changeAppPageTitle(
           i18n.t(AppPageCategoryToI18nCode['profile']),
-          charData[charId].Name as SchaleDbL10nData,
-          allLangcodeOfSchaleDbBySiteUiLang[newValue]
+          charData[id].Name as SchaleDbL10nData,
+          allLangcodeOfSchaleDbBySiteUiLang[uiLang]
         )
       }
     },
     { immediate: true }
   )
 })
+
+onBeforeUnmount(() => {
+  stopTitleWatch.value()
+})
 </script>
 
 <template>
-  <L10nFab />
-
-  <div class="profile-content">
-    <h1 class="view-h1">{{ $t('view-char-profile-h1') }}</h1>
-    <CharacterProfileUi :char-id="charId" />
-  </div>
+  <h1 class="view-h1">{{ $t('view-char-profile-h1') }}</h1>
+  <CharacterProfileUi :char-id="charId" />
 </template>
 
-<style scoped>
-.profile-content {
-  max-width: 56rem;
-  margin: 0 auto;
-}
-</style>
+<style scoped></style>

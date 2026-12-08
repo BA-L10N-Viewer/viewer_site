@@ -10,41 +10,55 @@
   --js-mobile-width-wide: 1200px;
 }
 
-/* Fonts */
-*:lang(zh_CN),
-*:lang(zh_cn),
-*:lang(zh-CN),
-*:lang(zh-Hans) {
-  font-family: 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Helvetica Neue', Helvetica,
-    Arial, sans-serif;
+/* Language-specific Google Fonts (BCP 47 standard :lang() selectors)
+ * CSS :lang() matches ASCII case-insensitively and prefix-matches hyphenated subtags
+ * (e.g. :lang(en) matches en-US/en-GB, :lang(zh-Hans) matches zh-Hans-CN, :lang(ja) matches ja-JP).
+ * Excludes .pi (PrimeIcons font) and code/pre so !important never breaks icons or code blocks.
+ */
+
+/* Simplified Chinese (placed before TC so zh-TW/HK/MO/Hant override generic :lang(zh)) */
+:not(.pi):not(code):not(pre):is(:lang(zh), :lang(zh-CN), :lang(zh-SG), :lang(zh-Hans)) {
+  font-family: 'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei UI', 'Microsoft YaHei',
+    'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
 }
-*:lang(zh_TW),
-*:lang(zh_tw),
-*:lang(zh-TW),
-*:lang(zh-Hant) {
-  font-family: 'Noto Sans TC', 'Microsoft JhengHei UI', 'Microsoft YaHei', 'Helvetica Neue',
-    Helvetica, Arial, sans-serif;
+
+/* Traditional Chinese (placed after :lang(zh) so TC variants win) */
+:not(.pi):not(code):not(pre):is(:lang(zh-TW), :lang(zh-HK), :lang(zh-MO), :lang(zh-Hant)) {
+  font-family: 'Noto Sans TC', 'Noto Sans', 'Microsoft JhengHei UI', 'Microsoft JhengHei',
+    'PingFang TC', 'Hiragino Sans CNS', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
 }
-*:lang(en),
-*:lang(fr),
-*:lang(de),
-*:lang(it),
-*:lang(ru),
-*:lang(vi),
-*:lang(pt),
-*:lang(pt-PT) {
-  font-family: 'Noto Sans', 'Roboto', sans-serif;
+
+/* Japanese */
+:not(.pi):not(code):not(pre):lang(ja) {
+  font-family: 'Noto Sans JP', 'Noto Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI',
+    'Meiryo', sans-serif !important;
 }
-*:lang(jp),
-*:lang(ja) {
-  font-family: 'Noto Sans JP', sans-serif;
+
+/* Korean */
+:not(.pi):not(code):not(pre):lang(ko) {
+  font-family: 'Noto Sans KR', 'Noto Sans', 'Apple SD Gothic Neo', 'Malgun Gothic',
+    sans-serif !important;
 }
-*:lang(kr),
-*:lang(ko) {
-  font-family: 'Noto Sans KR', sans-serif;
+
+/* Thai */
+:not(.pi):not(code):not(pre):lang(th) {
+  font-family: 'Noto Sans Thai', 'Noto Sans', 'Leelawadee UI', 'Thonburi', sans-serif !important;
 }
-*:lang(th) {
-  font-family: 'Noto Sans Thai', sans-serif;
+
+/* Latin, Cyrillic & Vietnamese */
+:not(.pi):not(code):not(pre):is(
+    :lang(en),
+    :lang(fr),
+    :lang(de),
+    :lang(it),
+    :lang(ru),
+    :lang(vi),
+    :lang(pt),
+    :lang(es),
+    :lang(id)
+  ) {
+  font-family: 'Noto Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Helvetica, Arial, sans-serif !important;
 }
 
 /* Command */

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, type PropType, ref, useAttrs, watch } from 'vue'
 import { useSetting } from '@/stores/setting'
+import { toBcp47Lang } from '@/tool/Constant'
 
 const setting = useSetting()
 
@@ -8,7 +9,7 @@ const currMlLang = ref<string>('')
 watch(
   () => setting.auto_i18n_lang,
   (newValue) => {
-    currMlLang.value = newValue
+    currMlLang.value = toBcp47Lang(newValue)
   },
   { immediate: true }
 )

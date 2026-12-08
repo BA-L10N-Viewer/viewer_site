@@ -3,14 +3,17 @@ import { useSetting } from '@/stores/setting'
 import {
   autoTranslateLanguage,
   MOBILE_WIDTH,
-  nexonDataLangSelect,
+  nexonDataLangOptions,
+  NexonLangLabelKey,
+  NexonLangShortLabel,
   selectAutoTranslateService
 } from '@/tool/Constant'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useWindowSize } from '@vueuse/core'
 import { useI18nTlControl } from '@/stores/i18nTlControl'
 import { useI18n } from 'vue-i18n'
-import type { MlProgressInfo } from '@/types/MachineTranslation'
+import { activeLangs } from '@/tool/ConstantComputed'
+import type { NexonL10nDataLang } from '@/types/OutsourcedData'
 
 import PvSelect from 'primevue/select'
 import PvDivider from 'primevue/divider'
@@ -36,49 +39,30 @@ defineProps({
 
 const ML_pinia = useI18nTlControl()
 
-function ML_update(idx: number) {
-  ML_pinia.setStatusTranslate(`i18n_l${idx}`)
-  AUTO_TRANSLATE_IN_PROGRESS.value = 1
-}
-
-function ML_clear(idx: number) {
-  ML_pinia.setStatusClear(`i18n_l${idx}`)
-}
-
-const AUTO_TRANSLATE_PROGRESS = ref<MlProgressInfo>(ML_pinia.progress)
-const AUTO_TRANSLATE_PROGRESS_PERCENTAGE = computed(() => {
-  const progress = AUTO_TRANSLATE_PROGRESS.value
-  if (!progress.total) return 0
-  const percentage = (progress.completed / progress.total) * 100
-  return parseFloat(percentage.toFixed(2))
+const isBusy = computed(() => ML_pinia.isBusy)
+const busyCode = computed(() => {
+  if (ML_pinia.activeAction === 'translate') return 1
+  if (ML_pinia.activeAction === 'clear') return 2
+  return 0
 })
 
-const AUTO_TRANSLATE_IN_PROGRESS = ref(
-  AUTO_TRANSLATE_PROGRESS.value.completed != AUTO_TRANSLATE_PROGRESS.value.total ? 1 : 0
+const progressPercentage = computed(() => {
+  const { completed, total } = ML_pinia.progress
+  if (!total || total <= 0) return 0
+  return parseFloat(((completed / total) * 100).toFixed(2))
+})
+
+const availableToAdd = computed(() =>
+  nexonDataLangOptions.filter((opt) => !activeLangs.value.includes(opt.value))
 )
 
-watch(
-  () => [ML_pinia.i18n_l1, ML_pinia.i18n_l2, ML_pinia.i18n_l3, ML_pinia.i18n_l4, ML_pinia.i18n_l5],
-  (newValue) => {
-    if (newValue.some((v) => v.startsWith('t'))) {
-      AUTO_TRANSLATE_IN_PROGRESS.value = 1
-    } else if (newValue.some((v) => v.startsWith('c'))) {
-      AUTO_TRANSLATE_IN_PROGRESS.value = 2
-    } else {
-      AUTO_TRANSLATE_IN_PROGRESS.value = 0
-    }
-  }
-)
+const langToAdd = ref<NexonL10nDataLang | null>(null)
 
-watch(
-  ML_pinia.progress,
-  (newValue) => {
-    AUTO_TRANSLATE_PROGRESS.value = newValue
-  },
-  { immediate: true }
-)
-
-const langKeys = ['i18n_lang1', 'i18n_lang2', 'i18n_lang3', 'i18n_lang4', 'i18n_lang5'] as const
+function onAddLang(value: NexonL10nDataLang | null) {
+  if (!value) return
+  setting.addLang(value)
+  langToAdd.value = null
+}
 </script>
 
 <template>
@@ -87,16 +71,16 @@ const langKeys = ['i18n_lang1', 'i18n_lang2', 'i18n_lang3', 'i18n_lang4', 'i18n_
 
     <!-- MACHINE TRANSLATION STATUS -->
     <div v-if="show_ml" class="ml-status">
-      <span v-if="!AUTO_TRANSLATE_IN_PROGRESS" class="ml-status-ok">
+      <span v-if="!isBusy" class="ml-status-ok">
         <span class="pi pi-check-circle" />
         {{ $t('comp-story-i18n-TL_ip-0') }}
       </span>
       <span v-else class="ml-status-busy">
         <span class="pi pi-spin pi-spinner" />
-        <span>{{ $t(`comp-story-i18n-TL_ip-${AUTO_TRANSLATE_IN_PROGRESS}`) }}</span>
-        <span>
-          ({{ AUTO_TRANSLATE_PROGRESS.completed }}/{{ AUTO_TRANSLATE_PROGRESS.total }},
-          <b>{{ AUTO_TRANSLATE_PROGRESS_PERCENTAGE }}%</b>)
+        <span>{{ $t(`comp-story-i18n-TL_ip-${busyCode}`) }}</span>
+        <span v-if="ML_pinia.progress.total > 0">
+          ({{ ML_pinia.progress.completed }}/{{ ML_pinia.progress.total }},
+          <b>{{ progressPercentage }}%</b>)
         </span>
       </span>
     </div>
@@ -111,7 +95,7 @@ const langKeys = ['i18n_lang1', 'i18n_lang2', 'i18n_lang3', 'i18n_lang4', 'i18n_
           :optionLabel="(i) => i18n.t(i.label)"
           optionValue="value"
           class="i18n-select"
-          :disabled="Boolean(AUTO_TRANSLATE_IN_PROGRESS)"
+          :disabled="isBusy"
         />
       </div>
       <div class="i18n-row">
@@ -122,53 +106,133 @@ const langKeys = ['i18n_lang1', 'i18n_lang2', 'i18n_lang3', 'i18n_lang4', 'i18n_
           :optionLabel="(i) => i18n.t(i.label)"
           optionValue="value"
           class="i18n-select"
-          :disabled="Boolean(AUTO_TRANSLATE_IN_PROGRESS)"
+          :disabled="isBusy"
         />
       </div>
     </div>
 
     <PvDivider />
 
-    <!-- MACHINE TRANSLATION LANGS (1-5) -->
-    <div class="setting-rows">
-      <div v-for="(langKey, idx) in langKeys" :key="langKey" class="i18n-row">
-        <span class="i18n-label">{{ $t(`comp-story-i18n-select-${idx + 3}`) }}</span>
-        <PvSelect
-          v-model="setting[langKey]"
-          :options="nexonDataLangSelect"
-          :optionLabel="(i) => i18n.t(i.label)"
-          optionValue="value"
-          :disabled="Boolean(AUTO_TRANSLATE_IN_PROGRESS)"
-          class="i18n-select"
-        />
-        <div v-if="show_ml" class="i18n-actions">
-          <PvButton
-            severity="success"
-            outlined
-            size="small"
-            class="i18n-action-btn"
-            :disabled="Boolean(AUTO_TRANSLATE_IN_PROGRESS)"
-            :aria-label="i18n.t(`comp-story-i18n-btn-auto-${idx + 1}`)"
-            v-tooltip.top="i18n.t(`comp-story-i18n-btn-auto-${idx + 1}`)"
-            @click="ML_update(idx + 1)"
-          >
-            <span class="pi pi-language" />
-            <span v-if="!isMobileWidth">{{ $t('comp-story-i18n-btn-auto-7') }}</span>
-          </PvButton>
-          <PvButton
-            severity="danger"
-            outlined
-            size="small"
-            class="i18n-action-btn"
-            :disabled="Boolean(AUTO_TRANSLATE_IN_PROGRESS)"
-            :aria-label="i18n.t('comp-story-i18n-btn-auto-6-tooltip')"
-            v-tooltip.top="i18n.t('comp-story-i18n-btn-auto-6-tooltip')"
-            @click="ML_clear(idx + 1)"
-          >
-            <span class="pi pi-trash" />
-            <span v-if="!isMobileWidth">{{ $t('comp-story-i18n-btn-auto-6') }}</span>
-          </PvButton>
+    <!-- ACTIVE LANGUAGES (ORDERED) -->
+    <div class="langs-section">
+      <div class="langs-header">
+        <span class="langs-title">{{ $t('comp-story-i18n-langs-heading') }}</span>
+        <span class="langs-hint">{{ $t('comp-story-i18n-langs-hint') }}</span>
+      </div>
+
+      <div class="setting-rows">
+        <div
+          v-for="(lang, idx) in activeLangs"
+          :key="lang"
+          class="lang-item-row"
+          :class="{ 'lang-item-primary': idx === 0 }"
+        >
+          <div class="lang-item-info">
+            <span v-if="idx === 0" class="lang-role-badge lang-role-primary">
+              <span class="pi pi-star-fill" aria-hidden="true" />
+              <span>{{ $t('comp-story-i18n-primary-badge') }}</span>
+            </span>
+            <span v-else class="lang-role-badge">#{{ idx + 1 }}</span>
+
+            <span class="lang-short-chip">{{ NexonLangShortLabel[lang] }}</span>
+            <span class="lang-full-name">{{ $t(NexonLangLabelKey[lang]) }}</span>
+          </div>
+
+          <div class="i18n-actions">
+            <PvButton
+              v-if="idx > 0"
+              severity="secondary"
+              outlined
+              size="small"
+              class="i18n-icon-btn"
+              :disabled="isBusy"
+              :aria-label="$t('comp-lang-toolbar-set-primary')"
+              v-tooltip.top="$t('comp-lang-toolbar-set-primary')"
+              @click="setting.setPrimaryLang(lang)"
+            >
+              <span class="pi pi-star" />
+            </PvButton>
+            <PvButton
+              severity="secondary"
+              outlined
+              size="small"
+              class="i18n-icon-btn"
+              :disabled="isBusy || idx === 0"
+              :aria-label="$t('comp-story-i18n-move-up')"
+              v-tooltip.top="$t('comp-story-i18n-move-up')"
+              @click="setting.moveLang(idx, idx - 1)"
+            >
+              <span class="pi pi-arrow-up" />
+            </PvButton>
+            <PvButton
+              severity="secondary"
+              outlined
+              size="small"
+              class="i18n-icon-btn"
+              :disabled="isBusy || idx === activeLangs.length - 1"
+              :aria-label="$t('comp-story-i18n-move-down')"
+              v-tooltip.top="$t('comp-story-i18n-move-down')"
+              @click="setting.moveLang(idx, idx + 1)"
+            >
+              <span class="pi pi-arrow-down" />
+            </PvButton>
+
+            <template v-if="show_ml">
+              <PvButton
+                severity="success"
+                outlined
+                size="small"
+                class="i18n-action-btn"
+                :disabled="isBusy"
+                :aria-label="$t('comp-story-i18n-btn-auto-7')"
+                v-tooltip.top="$t('comp-story-i18n-btn-auto-7')"
+                @click="ML_pinia.requestTranslate(lang)"
+              >
+                <span class="pi pi-language" />
+                <span v-if="!isMobileWidth">{{ $t('comp-story-i18n-btn-auto-7') }}</span>
+              </PvButton>
+              <PvButton
+                severity="danger"
+                outlined
+                size="small"
+                class="i18n-action-btn"
+                :disabled="isBusy"
+                :aria-label="$t('comp-story-i18n-btn-auto-6-tooltip')"
+                v-tooltip.top="$t('comp-story-i18n-btn-auto-6-tooltip')"
+                @click="ML_pinia.requestClear(lang)"
+              >
+                <span class="pi pi-trash" />
+                <span v-if="!isMobileWidth">{{ $t('comp-story-i18n-btn-auto-6') }}</span>
+              </PvButton>
+            </template>
+
+            <PvButton
+              severity="secondary"
+              outlined
+              size="small"
+              class="i18n-icon-btn"
+              :disabled="isBusy || activeLangs.length <= 1"
+              :aria-label="$t('comp-lang-toolbar-remove')"
+              v-tooltip.top="$t('comp-lang-toolbar-remove')"
+              @click="setting.removeLang(lang)"
+            >
+              <span class="pi pi-times" />
+            </PvButton>
+          </div>
         </div>
+      </div>
+
+      <div v-if="availableToAdd.length > 0" class="add-lang-row">
+        <PvSelect
+          v-model="langToAdd"
+          :options="availableToAdd"
+          :optionLabel="(item) => `${item.shortLabel} · ${i18n.t(item.label)}`"
+          optionValue="value"
+          :placeholder="$t('comp-story-i18n-add-placeholder')"
+          :disabled="isBusy"
+          class="add-lang-select"
+          @update:model-value="onAddLang"
+        />
       </div>
     </div>
 
@@ -182,10 +246,10 @@ const langKeys = ['i18n_lang1', 'i18n_lang2', 'i18n_lang3', 'i18n_lang4', 'i18n_
         option-value="value"
         :allow-empty="false"
         :options="[
-          { label: 'comp-story-i18n-btn-showboth', value: false },
-          { label: 'comp-story-i18n-btn-showauto', value: true }
+          { label: 'comp-story-layout-stacked', value: 'stacked' },
+          { label: 'comp-story-layout-parallel', value: 'parallel' }
         ]"
-        v-model="setting.auto_i18n_showauto"
+        v-model="setting.story_layout"
       />
       <PvSelectButton
         class="toggle-full"
@@ -193,10 +257,21 @@ const langKeys = ['i18n_lang1', 'i18n_lang2', 'i18n_lang3', 'i18n_lang4', 'i18n_
         option-value="value"
         :allow-empty="false"
         :options="[
-          { label: 'comp-story-i18n-btn-autoviewmode', value: false },
-          { label: 'comp-story-i18n-btn-forcemobile', value: true }
+          { label: 'comp-story-i18n-btn-hidechips', value: false },
+          { label: 'comp-story-i18n-btn-showchips', value: true }
         ]"
-        v-model="setting.ui_force_mobile"
+        v-model="setting.story_show_lang_chip"
+      />
+      <PvSelectButton
+        class="toggle-full"
+        :option-label="(i) => i18n.t(i.label)"
+        option-value="value"
+        :allow-empty="false"
+        :options="[
+          { label: 'comp-story-i18n-btn-showboth', value: false },
+          { label: 'comp-story-i18n-btn-showauto', value: true }
+        ]"
+        v-model="setting.auto_i18n_showauto"
       />
       <PvSelectButton
         class="toggle-full"
@@ -287,7 +362,7 @@ const langKeys = ['i18n_lang1', 'i18n_lang2', 'i18n_lang3', 'i18n_lang4', 'i18n_
 .setting-rows {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: 0.5rem;
 }
 .i18n-row {
   display: flex;
@@ -304,14 +379,114 @@ const langKeys = ['i18n_lang1', 'i18n_lang2', 'i18n_lang3', 'i18n_lang4', 'i18n_
   flex: 1;
   min-width: 0;
 }
+
+.langs-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.langs-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+.langs-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.langs-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.lang-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.45rem 0.625rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--surface-muted);
+}
+.lang-item-primary {
+  border-color: color-mix(in srgb, var(--p-primary-500) 45%, var(--border-color));
+  background: color-mix(in srgb, var(--p-primary-500) 8%, var(--surface-card));
+}
+
+.lang-item-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.lang-role-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 2.2rem;
+  justify-content: center;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: var(--surface-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+.lang-role-primary {
+  background: color-mix(in srgb, var(--p-primary-500) 16%, var(--surface-card));
+  border-color: color-mix(in srgb, var(--p-primary-500) 45%, var(--border-color));
+  color: var(--p-primary-600);
+}
+:root.p-dark .lang-role-primary {
+  color: var(--p-primary-300);
+}
+
+.lang-short-chip {
+  flex: none;
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: var(--ml-chip-bg);
+  border: 1px solid var(--ml-chip-border);
+  color: var(--ml-chip-text);
+}
+
+.lang-full-name {
+  font-size: 0.875rem;
+  color: var(--text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .i18n-actions {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.3rem;
   flex: none;
 }
 .i18n-action-btn {
   white-space: nowrap;
+}
+.i18n-icon-btn {
+  padding: 0.35rem 0.45rem;
+}
+
+.add-lang-row {
+  margin-top: 0.125rem;
+}
+.add-lang-select {
+  width: 100%;
 }
 
 .toggle-stack {

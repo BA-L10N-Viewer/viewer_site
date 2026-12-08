@@ -1,198 +1,211 @@
 <script setup lang="ts">
+import { computed, inject, type PropType } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type {
   NexonCharVoiceEvent,
   NexonCharVoiceEventTranscriptionType
 } from '@/types/OutsourcedDataVoice'
-import { computed, inject, onMounted, type PropType, ref, defineAsyncComponent } from 'vue'
 import type { NexonCharVoiceEventMtData } from '@/script/CharVoiceMt'
-import { useI18n } from 'vue-i18n'
-import { symbolDataCharVoiceI18n } from '@/types/CharVoiceComp'
-import { convertNexonCharVoiceEventCategoryForTable } from '@/script/CharVoiceForTable'
-import { i18nLangAll } from '@/tool/ConstantComputed'
-
-import PvDataTable from 'primevue/datatable'
-import PvColumn from 'primevue/column'
 import type {
   I18nStoryInfoIdToXxhash,
+  NexonL10nData,
   NexonL10nDataDict,
-  NexonL10nDataLangOfUi
+  NexonL10nDataLang
 } from '@/types/OutsourcedData'
-import DialogueTranslated from '@/components/DialogueTranslated.vue'
-import NexonI18nDataOutput from '@/components/genetic/NexonI18nDataOutput.vue'
-import PvTag from 'primevue/tag'
-import { useWindowSize } from '@vueuse/core'
-import { MOBILE_WIDTH, NexonLangMap } from '@/tool/Constant'
-import PvButton from 'primevue/button'
+import { symbolDataCharVoiceI18n } from '@/types/CharVoiceComp'
+import { activeLangs } from '@/tool/ConstantComputed'
+import { convertNewlineToBr } from '@/tool/StoryTool'
+import { preProcessStringForSearch } from '@/tool/SearchTool'
 import {
   DirectoryDataStoryI18nFileI18nEventIndex,
   DirectoryDataStoryI18nFileI18nStory
 } from '@/tool/PreFetchedData'
-import { useDialog } from 'primevue'
-import type { NexonCharVoiceEventVoiceEntryParam } from '@/types/OutsourcedDataVoice'
+import MultiLangText from '@/components/genetic/MultiLangText.vue'
+import PvTag from 'primevue/tag'
+import VoiceGroupList, {
+  type VoiceBadge,
+  type VoiceGroupBlock,
+  type VoiceLineItem
+} from '@/components/voice/VoiceGroupList.vue'
 
 const props = defineProps({
   dataVoice: {
-    type: Object as PropType<NexonCharVoiceEvent>,
+    type: Array as PropType<NexonCharVoiceEvent>,
     required: true
   },
   dataVoiceMt: {
     type: Object as PropType<NexonCharVoiceEventMtData>,
     required: true
+  },
+  filterQuery: {
+    type: String,
+    default: ''
   }
 })
 
 const i18n = useI18n()
-
-const isLoading = ref(true)
-const isMobile = computed(() => {
-  const currWidth = useWindowSize().width.value
-  return currWidth <= MOBILE_WIDTH
-})
 const dataCharI18n = inject(symbolDataCharVoiceI18n)!
-
-const dataForTable = computed(() =>
-  convertNexonCharVoiceEventCategoryForTable(props.dataVoice, i18nLangAll.value)
-)
-
 const indexEventI18n: I18nStoryInfoIdToXxhash = DirectoryDataStoryI18nFileI18nEventIndex.value
 const i18nStory: NexonL10nDataDict = DirectoryDataStoryI18nFileI18nStory.value
 
-// 对话框显示
-const pvDialog = useDialog()
-const componentDialogVoiceDetail = defineAsyncComponent(() => import('./CharVoiceDetailDialog.vue'))
-function showVoiceDetailDialog(data: string) {
-  pvDialog.open(componentDialogVoiceDetail, {
-    props: {
-      header: i18n.t('char-voice-ui-detail-dialog-title'),
-      modal: true,
-      closable: true,
-      dismissableMask: true,
-      draggable: false,
-      style: {
-        width: '50vw'
-      },
-      breakpoints: {
-        '800px': '90vw'
-      }
-    },
-    data: {
-      stringExplanation: data
-    }
-  })
-}
-function showVoiceParamDetailDialog(param: NexonCharVoiceEventVoiceEntryParam) {
-  pvDialog.open(componentDialogVoiceDetail, {
-    props: {
-      header: i18n.t('char-voice-ui-detail-dialog-title-2'),
-      modal: true,
-      closable: true,
-      dismissableMask: true,
-      draggable: false,
-      style: {
-        width: '50vw'
-      },
-      breakpoints: {
-        '800px': '90vw'
-      }
-    },
-    data: {
-      stringExplanation: undefined,
-      dataDetail: param
-    }
-  })
+const EVENT_TYPE_TONE: Record<NexonCharVoiceEventTranscriptionType, VoiceBadge['tone']> = {
+  FirstTime: 'primary',
+  Rerun: 'warn',
+  Immortalized: 'info'
 }
 
-onMounted(async () => {
-  isLoading.value = false
+interface EventVoiceSection {
+  eventId: string
+  eventName: Partial<NexonL10nData> | null
+  groups: VoiceGroupBlock[]
+}
+
+const eventSections = computed<EventVoiceSection[]>(() => {
+  const langs = activeLangs.value
+  const q = preProcessStringForSearch(props.filterQuery.trim().toLowerCase())
+
+  const sections: EventVoiceSection[] = []
+
+  for (const eventEntry of props.dataVoice || []) {
+    const eventNameKey = indexEventI18n[`[STORY_EVENT_${eventEntry.EventId}_NAME]`]
+    const eventName = eventNameKey ? i18nStory[eventNameKey] ?? null : null
+
+    const eventHeaderMatches =
+      !q ||
+      eventEntry.EventId.toLowerCase().includes(q) ||
+      Object.values(eventName || {}).some(
+        (v) => v && preProcessStringForSearch(v.toLowerCase()).includes(q)
+      )
+
+    const groups: VoiceGroupBlock[] = eventEntry.Data.map((group) => {
+      const title = dataCharI18n.value[`NX.${group.GroupId}`] || group.GroupId
+      const explanation = dataCharI18n.value[`NX.${group.GroupId}.Extra`] || ''
+      const items: VoiceLineItem[] = []
+
+      for (const [entryIdx, voiceEntry] of group.Data.entries()) {
+        for (const transcription of voiceEntry.Transcription) {
+          const eventType = transcription.Type
+          const data: Partial<Record<NexonL10nDataLang, string>> = {}
+          const mt: Partial<Record<NexonL10nDataLang, string>> = {}
+
+          for (const lang of langs) {
+            const arr = transcription.Data[lang]
+            data[lang] = arr ? convertNewlineToBr(arr.join('<br />')) : ''
+            const mtVal =
+              props.dataVoiceMt[`${eventEntry.EventId}_${voiceEntry.Id}`]?.Transcription[
+                eventType
+              ]?.[lang] || ''
+            if (mtVal) mt[lang] = convertNewlineToBr(mtVal)
+          }
+
+          items.push({
+            key: `${voiceEntry.Id}-${eventType}-${entryIdx}`,
+            label: `#${entryIdx + 1}`,
+            badges: [
+              {
+                text: i18n.t(`comp-char-voice-nexon-event-type-${eventType}`),
+                tone: EVENT_TYPE_TONE[eventType]
+              }
+            ],
+            conditionParam: voiceEntry.Param,
+            data,
+            mt
+          })
+        }
+      }
+
+      return {
+        key: `${eventEntry.EventId}-${group.GroupId}`,
+        title,
+        explanation: explanation || undefined,
+        items
+      }
+    })
+
+    // Check if anything inside this event matches the query
+    if (eventHeaderMatches) {
+      sections.push({ eventId: eventEntry.EventId, eventName, groups })
+    } else {
+      const hasItemMatch = groups.some(
+        (g) =>
+          preProcessStringForSearch(g.title.toLowerCase()).includes(q) ||
+          g.items.some((item) =>
+            langs.some(
+              (lang) =>
+                (item.data[lang] &&
+                  preProcessStringForSearch(item.data[lang]!.toLowerCase()).includes(q)) ||
+                (item.mt[lang] &&
+                  preProcessStringForSearch(item.mt[lang]!.toLowerCase()).includes(q))
+            )
+          )
+      )
+      if (hasItemMatch) {
+        sections.push({ eventId: eventEntry.EventId, eventName, groups })
+      }
+    }
+  }
+
+  return sections
 })
 </script>
 
 <template>
-  <div v-if="isLoading">
-    <h2>Loading...</h2>
+  <div v-if="eventSections.length === 0" class="voice-event-empty">
+    <span class="pi pi-calendar-times" aria-hidden="true" />
+    <span>{{ filterQuery.trim() ? $t('search-no-results') : $t('voice-no-data') }}</span>
   </div>
-  <div v-else>
-    <template v-for="(eventData, idx) in dataForTable" :key="idx">
-      <h2 style="font-size: 1.5em">
-        {{ eventData.EventId }} -
-        <NexonI18nDataOutput
-          :data="i18nStory[indexEventI18n[`[STORY_EVENT_${eventData.EventId}_NAME]`]]"
-        />
-      </h2>
-      <template v-for="(groupData, idx2) in eventData.Data" :key="idx2">
-        <h3 class="char-voice-group-h3">
-          {{ dataCharI18n[`NX.${groupData.GroupId}`] }}&nbsp;
-          <PvButton
-            v-if="dataCharI18n[`NX.${groupData.GroupId}.Extra`] !== ''"
-            v-tooltip.hover.top="dataCharI18n[`NX.${groupData.GroupId}.Extra`]"
-            size="small"
-            severity="secondary"
-            @click="showVoiceDetailDialog(dataCharI18n[`NX.${groupData.GroupId}.Extra`])"
-          >
-            <i class="pi pi-question-circle"></i>
-          </PvButton>
-        </h3>
-        <template v-for="(entryData, idx3) in groupData.Data" :key="idx3">
-          <p>
-            <b>{{ dataCharI18n[`NX.${groupData.GroupId}`] }}&nbsp;{{ idx3 + 1 }}</b
-            >&nbsp;&nbsp;
-            <PvButton
-              v-if="entryData.Param.DialogConditionDetail !== 'None'"
-              v-tooltip.hover.top="i18n.t('char-voice-ui-detail-dialog-title-2')"
-              size="small"
-              severity="secondary"
-              @click="showVoiceParamDetailDialog(entryData.Param)"
-            >
-              <i class="pi pi-database"></i>
-            </PvButton>
-          </p>
-          <PvDataTable
-            :value="entryData.Data"
-            rowGroupMode="rowspan"
-            :groupRowsBy="['EventType']"
-            sortMode="single"
-            :sortOrder="1"
-          >
-            <PvColumn
-              field="EventType"
-              :header="i18n.t('comp-char-voice-nexon-event-type')"
-              style="width: 6.5rem; white-space: nowrap"
-            >
-              <template #body="slotProps">
-                {{ $t(`comp-char-voice-nexon-event-type-${slotProps.data.EventType}`) }}
-              </template>
-            </PvColumn>
-            <PvColumn
-              field="TranscriptionLang"
-              :header="i18n.t('comp-char-voice-lang-code')"
-              style="width: 8rem; white-space: nowrap"
-              v-if="!isMobile"
-            />
-            <PvColumn
-              field="Transcription"
-              :header="i18n.t('comp-char-voice-dialog-text')"
-            >
-              <template #body="slotProps">
-                <PvTag severity="info" value="Info" v-if="isMobile">{{
-                  slotProps.data.TranscriptionLang
-                }}</PvTag
-                >&nbsp;
-                <DialogueTranslated
-                  :content-original-lang="NexonLangMap[slotProps.data.TranscriptionLang]"
-                  :content-translated="
-                    dataVoiceMt[`${eventData.EventId}_${slotProps.data.Id}`]?.Transcription[
-                      slotProps.data.EventType! as NexonCharVoiceEventTranscriptionType
-                    ]?.[slotProps.data.TranscriptionLang as NexonL10nDataLangOfUi] || ''
-                  "
-                  :content-original="slotProps.data.Transcription || 'null'"
-                />
-              </template>
-            </PvColumn>
-          </PvDataTable>
-        </template>
-      </template>
-    </template>
+  <div v-else class="voice-event-sections">
+    <section v-for="section in eventSections" :key="section.eventId" class="voice-event-block">
+      <header class="voice-event-header">
+        <PvTag severity="warn">{{ section.eventId }}</PvTag>
+        <div v-if="section.eventName" class="voice-event-title">
+          <MultiLangText :data="section.eventName" :hide-missing-refs="true" :compact="true" />
+        </div>
+      </header>
+      <VoiceGroupList :groups="section.groups" :filter-query="filterQuery" />
+    </section>
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.voice-event-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 2.5rem 1rem;
+  color: var(--text-muted);
+}
+
+.voice-event-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.voice-event-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.voice-event-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 2px solid var(--border-color);
+}
+
+.voice-event-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.voice-event-title :deep(.ml-primary) {
+  font-size: 1.075rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  line-height: 1.4;
+}
+</style>

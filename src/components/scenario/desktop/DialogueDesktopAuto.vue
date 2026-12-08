@@ -3,32 +3,20 @@ import DialogueDesktopNormal from '@/components/scenario/desktop/DialogueDesktop
 import DialogueDesktopOption from '@/components/scenario/desktop/DialogueDesktopOption.vue'
 import DialogueDesktopOther from '@/components/scenario/desktop/DialogueDesktopOther.vue'
 
-import { computed } from 'vue'
-import { replaceStoryLineUsernameBlank } from '@/tool/StoryTool'
+import { type PropType } from 'vue'
+import type {
+  CommonStoryDataDialogDataType,
+  CommonStoryDataDialogTextColor,
+  NexonL10nData
+} from '@/types/OutsourcedData'
 
-const props = defineProps({
-  dialogueLang: {
-    type: String,
-    required: true
-  },
-  dialogueLangHtml: {
-    type: String,
-    required: true
-  },
+defineProps({
   dialogueCharacter: {
-    type: String,
-    required: true
-  },
-  dialogueCharacterTranslated: {
-    type: String,
+    type: Object as PropType<NexonL10nData>,
     required: true
   },
   dialogueCharacterNickname: {
-    type: String,
-    required: true
-  },
-  dialogueCharacterNicknameTranslated: {
-    type: String,
+    type: Object as PropType<NexonL10nData>,
     required: true
   },
   dialogueCharacterImage: {
@@ -36,11 +24,7 @@ const props = defineProps({
     required: true
   },
   dialogueContent: {
-    type: String,
-    required: true
-  },
-  dialogueContentTranslated: {
-    type: String,
+    type: Object as PropType<NexonL10nData>,
     required: true
   },
   dialogueSelectionGroup: {
@@ -52,11 +36,15 @@ const props = defineProps({
     required: true
   },
   dialogueDataType: {
-    type: String,
+    type: String as PropType<CommonStoryDataDialogDataType>,
     required: true
   },
   dialogueTextColor: {
-    type: String,
+    type: String as PropType<CommonStoryDataDialogTextColor>,
+    required: true
+  },
+  entry_pos: {
+    type: Number,
     required: true
   },
   dialogueAbsolutePos: {
@@ -76,51 +64,43 @@ const props = defineProps({
     required: true
   }
 })
-
-const dialogueContent2 = computed(() => replaceStoryLineUsernameBlank(props.dialogueContent))
 </script>
 
 <template>
   <DialogueDesktopNormal
+    v-if="dialogueDataType === 'speaker'"
     :dialogue-selection-to-group="dialogueSelectionToGroup"
     :dialogue-selection-group="dialogueSelectionGroup"
-    :dialogue-content="dialogueContent2"
+    :dialogue-content="dialogueContent"
     :dialogue-character="dialogueCharacter"
     :dialogue-character-nickname="dialogueCharacterNickname"
-    :dialogue-character-image="dialogueCharacterImage"
-    :dialogue-lang="dialogueLangHtml"
     :dialogue-text-color="dialogueTextColor"
-    :dialogue-character-translated="dialogueCharacterTranslated"
-    :dialogue-character-nickname-translated="dialogueCharacterNicknameTranslated"
-    :dialogue-content-translated="dialogueContentTranslated"
+    :dialogue-character-image="dialogueCharacterImage"
     :dialogue-absolute-pos="dialogueAbsolutePos"
     :dialogue-popup-filename="dialoguePopupFilename"
+    :entry_pos="entry_pos"
     :dialogue-sound-filename="dialogueSoundFilename"
-    v-if="dialogueDataType === 'speaker'"
   />
   <DialogueDesktopOption
+    v-else-if="dialogueDataType === 'option'"
     :dialogue-selection-to-group="dialogueSelectionToGroup"
     :dialogue-selection-group="dialogueSelectionGroup"
-    :dialogue-content="dialogueContent2"
-    :dialogue-lang="dialogueLangHtml"
+    :dialogue-content="dialogueContent"
     :dialogue-text-color="dialogueTextColor"
-    :dialogue-content-translated="dialogueContentTranslated"
+    :entry_pos="entry_pos"
     :dialogue-absolute-pos="dialogueAbsolutePos"
     :dialogue-sound-filename="dialogueSoundFilename"
-    v-else-if="dialogueDataType === 'option'"
   />
   <DialogueDesktopOther
+    v-else
     :dialogue-data-type="dialogueDataType"
     :dialogue-selection-to-group="dialogueSelectionToGroup"
     :dialogue-selection-group="dialogueSelectionGroup"
-    :dialogue-content="dialogueContent2"
-    :dialogue-lang="dialogueLang"
-    :dialogue-lang-html="dialogueLangHtml"
+    :dialogue-content="dialogueContent"
     :dialogue-text-color="dialogueTextColor"
-    :dialogue-content-translated="dialogueContentTranslated"
+    :entry_pos="entry_pos"
     :dialogue-absolute-pos="dialogueAbsolutePos"
     :dialogue-script="dialogueScript"
-    v-else
   />
 </template>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, type PropType, ref } from 'vue'
+import { computed, onMounted, type PropType, ref } from 'vue'
 import {
   type SchaleDbStuInfoFullVoiceline,
   SchaleDbStuInfoFullVoicelineCategory
@@ -22,31 +22,28 @@ const props = defineProps({
   dataVoiceMt: {
     type: Object as PropType<SchaleDbStuVoicelineMtData>,
     required: true
+  },
+  filterQuery: {
+    type: String,
+    default: ''
   }
 })
 
 const isLoading = ref(true)
-
 const currTab = ref('Normal')
-const dataTabAvailability = [false, false, false, false]
+const dataTabAvailability = ref([false, false, false, false])
 
-async function loadData() {
-  // 更新可用性列表
+const hasAnyTab = computed(() => dataTabAvailability.value.some(Boolean))
+
+onMounted(() => {
+  const avail = [false, false, false, false]
   for (const [idx, key] of SchaleDbStuInfoFullVoicelineCategory.entries()) {
     if (props.dataVoice[key] && props.dataVoice[key].length !== 0) {
-      dataTabAvailability[idx] = true
+      avail[idx] = true
     }
   }
-
-  currTab.value = findFirstAvailableTabName(
-    dataTabAvailability,
-    SchaleDbStuInfoFullVoicelineCategory
-  )
-}
-
-onMounted(async () => {
-  await loadData()
-
+  dataTabAvailability.value = avail
+  currTab.value = findFirstAvailableTabName(avail, SchaleDbStuInfoFullVoicelineCategory)
   isLoading.value = false
 })
 </script>
@@ -55,31 +52,70 @@ onMounted(async () => {
   <div v-if="isLoading" class="loading-inline">
     <span class="pi pi-spin pi-spinner" /> Loading...
   </div>
-  <div v-if="!isLoading">
+  <div v-else-if="!hasAnyTab" class="voice-no-source">
+    <span class="pi pi-volume-off" aria-hidden="true" />
+    <span>{{ $t('voice-no-data') }}</span>
+  </div>
+  <div v-else>
     <PvTabs v-model:value="currTab" scrollable>
       <PvTabList>
-        <PvTab value="Normal">{{ $t('char-voice-ui-select-tab-normal') }}</PvTab>
-        <PvTab value="Lobby">{{ $t('char-voice-ui-select-tab-lobby') }}</PvTab>
-        <PvTab value="Event" v-if="dataTabAvailability[3]">{{
-          $t('char-voice-ui-select-tab-event')
-        }}</PvTab>
+        <PvTab v-if="dataTabAvailability[0]" value="Normal">
+          <span>{{ $t('char-voice-ui-select-tab-normal') }}</span>
+          <span class="tab-count">{{ dataVoice.Normal.length }}</span>
+        </PvTab>
+        <PvTab v-if="dataTabAvailability[1]" value="Lobby">
+          <span>{{ $t('char-voice-ui-select-tab-lobby') }}</span>
+          <span class="tab-count">{{ dataVoice.Lobby.length }}</span>
+        </PvTab>
+        <PvTab v-if="dataTabAvailability[3]" value="Event">
+          <span>{{ $t('char-voice-ui-select-tab-event') }}</span>
+          <span class="tab-count">{{ dataVoice.Event.length }}</span>
+        </PvTab>
       </PvTabList>
       <PvTabPanels>
-        <PvTabPanel value="Normal">
+        <PvTabPanel v-if="dataTabAvailability[0]" value="Normal">
           <CharVoiceSchaleDbContent
             :dataVoice="dataVoice.Normal"
             :dataVoiceMt="dataVoiceMt.Normal"
+            :filterQuery="filterQuery"
           />
         </PvTabPanel>
-        <PvTabPanel value="Lobby">
-          <CharVoiceSchaleDbContent :dataVoice="dataVoice.Lobby" :dataVoiceMt="dataVoiceMt.Lobby" />
+        <PvTabPanel v-if="dataTabAvailability[1]" value="Lobby">
+          <CharVoiceSchaleDbContent
+            :dataVoice="dataVoice.Lobby"
+            :dataVoiceMt="dataVoiceMt.Lobby"
+            :filterQuery="filterQuery"
+          />
         </PvTabPanel>
-        <PvTabPanel value="Event" v-if="dataTabAvailability[3]">
-          <CharVoiceSchaleDbContent :dataVoice="dataVoice.Event" :dataVoiceMt="dataVoiceMt.Event" />
+        <PvTabPanel v-if="dataTabAvailability[3]" value="Event">
+          <CharVoiceSchaleDbContent
+            :dataVoice="dataVoice.Event"
+            :dataVoiceMt="dataVoiceMt.Event"
+            :filterQuery="filterQuery"
+          />
         </PvTabPanel>
       </PvTabPanels>
     </PvTabs>
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.tab-count {
+  margin-left: 0.4rem;
+  padding: 0.02rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+.voice-no-source {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 2.5rem 1rem;
+  color: var(--text-muted);
+}
+</style>

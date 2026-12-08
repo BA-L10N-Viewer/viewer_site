@@ -1,118 +1,98 @@
 <script setup lang="ts">
-import { computed, onMounted, type PropType, ref } from 'vue'
+import { computed, type PropType } from 'vue'
 import type { SchaleDbVoicelineCategoryMtData } from '@/script/CharVoiceMt'
-import { useI18n } from 'vue-i18n'
-import {
-  convertSchaleDbVoiceCategoryForTable,
-  type SchaleDbVoiceEntryForTable
-} from '@/script/CharVoiceForTable'
-import { i18nLangAll } from '@/tool/ConstantComputed'
-import type {
-  NexonL10nDataLangOfUi,
-  SchaleDbStuInfoFullVoicelineEntry
-} from '@/types/OutsourcedData'
-
-import PvDataTable from 'primevue/datatable'
-import PvColumn from 'primevue/column'
-import PvTag from 'primevue/tag'
-import DialogueTranslated from '@/components/DialogueTranslated.vue'
-import { useWindowSize } from '@vueuse/core'
-import { MOBILE_WIDTH, NexonLangMapReverse, NexonLangMap } from '@/tool/Constant'
+import type { NexonL10nDataLang, SchaleDbStuInfoFullVoicelineEntry } from '@/types/OutsourcedData'
+import { activeLangs } from '@/tool/ConstantComputed'
+import { NexonLangMapReverse } from '@/tool/Constant'
 import { DirectoryDataCommonSchaleFileLocalization } from '@/tool/PreFetchedData'
 import { useSetting } from '@/stores/setting'
+import { convertNewlineToBr } from '@/tool/StoryTool'
+import VoiceGroupList, {
+  type VoiceGroupBlock,
+  type VoiceLineItem
+} from '@/components/voice/VoiceGroupList.vue'
 
 const props = defineProps({
   dataVoice: {
-    type: Object as PropType<SchaleDbStuInfoFullVoicelineEntry[]>,
+    type: Array as PropType<SchaleDbStuInfoFullVoicelineEntry[]>,
     required: true
   },
   dataVoiceMt: {
     type: Object as PropType<SchaleDbVoicelineCategoryMtData>,
     required: true
+  },
+  filterQuery: {
+    type: String,
+    default: ''
   }
 })
 
 const setting = useSetting()
-const i18n = useI18n()
-const isMobile = computed(() => {
-  const currWidth = useWindowSize().width.value
-  return currWidth <= MOBILE_WIDTH
-})
-const isLoading = ref(true)
 const dataCharI18n = DirectoryDataCommonSchaleFileLocalization.value['VoiceClip']
 
-const dataForTable = computed(() =>
-  convertSchaleDbVoiceCategoryForTable(props.dataVoice, i18nLangAll.value)
-)
-
-function getProperGroupId(entry: SchaleDbVoiceEntryForTable) {
-  const entryId = entry.Id
-  if (!isNaN(Number(entryId.slice(-1)))) {
-    return entryId.slice(0, -1)
-  } else {
-    return entryId
+function splitGroupBase(groupId: string): { base: string; suffix: string } {
+  const match = groupId.match(/^(.*?)(\d+)$/)
+  if (match && match[1]) {
+    return { base: match[1], suffix: match[2] }
   }
+  return { base: groupId, suffix: '' }
 }
 
-function getProperGroupDisplayHtml(entry: SchaleDbVoiceEntryForTable) {
-  const entryId = getProperGroupId(entry)
-  const entryGroupI18n = dataCharI18n[`${entryId}`]
-  if (entryGroupI18n == undefined) {
-    if (!isNaN(Number(entry.Id.slice(-1)))) {
-      return `${entryGroupI18n}&nbsp;${entry.Id.slice(-1)}`
-    } else {
-      return entryGroupI18n
+function getLocalizedGroupTitle(base: string, suffix: string): string {
+  const i18nEntry = dataCharI18n?.[base]
+  if (!i18nEntry) {
+    return suffix ? `${base} ${suffix}` : base
+  }
+  const preferredLang = NexonLangMapReverse[setting.ui_lang][0]
+  const raw = i18nEntry[preferredLang] || i18nEntry.g_en || base
+  return raw.replaceAll('{0}', suffix).trim()
+}
+
+const voiceGroups = computed<VoiceGroupBlock[]>(() => {
+  const langs = activeLangs.value
+  const grouped = new Map<string, { title: string; items: VoiceLineItem[] }>()
+
+  for (const entry of props.dataVoice || []) {
+    const { base, suffix } = splitGroupBase(entry.Group)
+    const groupTitle = getLocalizedGroupTitle(base, '').replace(/\s+\d*$/, '').trim() || base
+    const itemLabel = suffix ? `#${suffix}` : '#1'
+
+    const data: Partial<Record<NexonL10nDataLang, string>> = {}
+    const mt: Partial<Record<NexonL10nDataLang, string>> = {}
+
+    for (const lang of langs) {
+      const raw = entry.Transcription[lang] ?? ''
+      data[lang] = convertNewlineToBr(raw)
+      const mtVal = props.dataVoiceMt[entry.Group]?.Transcription[lang] || ''
+      if (mtVal) mt[lang] = convertNewlineToBr(mtVal)
     }
-  } else {
-    return entryGroupI18n[NexonLangMapReverse[setting.ui_lang][0]].replaceAll(
-      '{0}',
-      String(entry.Id).slice(-1)
-    )
-  }
-}
 
-onMounted(async () => {
-  isLoading.value = false
+    const item: VoiceLineItem = {
+      key: entry.Group,
+      label: itemLabel,
+      data,
+      mt
+    }
+
+    const existing = grouped.get(base)
+    if (existing) {
+      existing.items.push(item)
+    } else {
+      grouped.set(base, {
+        title: groupTitle,
+        items: [item]
+      })
+    }
+  }
+
+  return Array.from(grouped.entries()).map(([key, val]) => ({
+    key,
+    title: val.title,
+    items: val.items
+  }))
 })
 </script>
 
 <template>
-  <div v-if="isLoading">
-    <h2>Loading...</h2>
-  </div>
-  <div v-else>
-    <template v-for="(voiceEntry, idx) in dataForTable" :key="idx">
-      <h3><span v-html="getProperGroupDisplayHtml(voiceEntry[0])"></span></h3>
-      <PvDataTable :value="voiceEntry">
-        <PvColumn
-          field="TranscriptionLang"
-          :header="i18n.t('comp-char-voice-lang-code')"
-          style="width: 8rem; white-space: nowrap"
-          v-if="!isMobile"
-        />
-        <PvColumn
-          field="Transcription"
-          :header="i18n.t('comp-char-voice-dialog-text')"
-        >
-          <template #body="slotProps">
-            <PvTag severity="info" value="Info" v-if="isMobile">{{
-              slotProps.data.TranscriptionLang
-            }}</PvTag
-            >&nbsp;
-            <DialogueTranslated
-              :content-original-lang="NexonLangMap[slotProps.data.TranscriptionLang]"
-              :content-translated="
-                dataVoiceMt[slotProps.data.Id]?.Transcription[
-                  slotProps.data.TranscriptionLang as NexonL10nDataLangOfUi
-                ] || ''
-              "
-              :content-original="slotProps.data.Transcription || 'null'"
-            />
-          </template>
-        </PvColumn>
-      </PvDataTable>
-    </template>
-  </div>
+  <VoiceGroupList :groups="voiceGroups" :filter-query="filterQuery" />
 </template>
-
-<style scoped></style>

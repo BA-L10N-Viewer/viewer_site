@@ -38,8 +38,9 @@ const HTML_LANG: Record<string, string> = { en: 'en', zh_CN: 'zh-CN', zh_TW: 'zh
 watch(
   () => setting.ui_lang,
   (newValue) => {
-    document.getElementsByTagName('body')[0].lang = newValue
-    document.documentElement.lang = HTML_LANG[newValue] ?? 'en'
+    const htmlLang = HTML_LANG[newValue] ?? 'en'
+    document.getElementsByTagName('body')[0].lang = htmlLang
+    document.documentElement.lang = htmlLang
     i18n.locale.value = newValue
   },
   { immediate: true }

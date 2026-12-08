@@ -1,59 +1,79 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <link rel="icon" href="/favicon.ico">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BA L10N Viewer</title>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BA L10N Viewer</title>
 
-  <!-- Apply saved theme before first paint (avoids light/dark flash) -->
-  <script>
-    (function () {
-      try {
-        var s = JSON.parse(localStorage.getItem('setting') || '{}');
-        var t = s.ui_theme || 'system';
-        var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (dark) document.documentElement.classList.add('p-dark');
-      } catch (e) {}
-    })();
-  </script>
+    <!-- Apply saved theme & language before first paint (avoids light/dark flash and wrong :lang() font) -->
+    <script>
+      ;(function () {
+        try {
+          var s = JSON.parse(localStorage.getItem('setting') || '{}')
+          var t = s.ui_theme || 'system'
+          var dark =
+            t === 'dark' ||
+            (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          if (dark) document.documentElement.classList.add('p-dark')
+          // Standard BCP 47 tags so CSS :lang() font rules match before Vue mounts
+          var LANG_MAP = { zh_CN: 'zh-CN', zh_TW: 'zh-TW', en: 'en' }
+          document.documentElement.lang = LANG_MAP[s.ui_lang] || 'en'
+        } catch (e) {}
+      })()
+    </script>
 
-  <!-- Google Fonts (official CSS2 endpoint; serves unicode-range sliced woff2 per script) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400..700;1,400..700&family=Noto+Sans+SC:wght@400..700&family=Noto+Sans+TC:wght@400..700&family=Noto+Sans+JP:wght@400..700&family=Noto+Sans+KR:wght@400..700&family=Noto+Sans+Thai:wght@400..700&display=swap">
+    <!-- Google Fonts (official CSS2 endpoint; serves unicode-range sliced woff2 per script) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100..900&family=Noto+Sans+KR:wght@100..900&family=Noto+Sans+SC:wght@100..900&family=Noto+Sans+TC:wght@100..900&family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap"
+      rel="stylesheet"
+    />
 
-  <!-- Maybe for the better SEO stuff I guess -->
-  <meta name="description" content="A simple data viewer and comparer for the L10N data of the mobile game Blue Archive.">
-  <meta property="og:title" content="BA L10N Viewer">
-  <meta property="og:description" content="A Blue Archive simple L10N viewer/comparer.">
-  <meta property="og:image" content="/assets/images/og_image.png">
-  <meta property="og:url" content="https://ba-l10n.cnfast.top/">
-  <meta name="twitter:card" content="Blue Archive L10N Viewer/Comparer">
-  <meta name="twitter:title" content="BA L10N Viewer">
-  <meta name="twitter:description" content="A Blue Archive simple L10N viewer/comparer.">
-  <meta name="twitter:image" content="/assets/images/og_image.png">
-</head>
-<body>
-<div id="app"></div>
-<script type="module" src="/src/main.ts"></script>
-<!-- Google tag (gtag.js) (Google Analytics) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-JMTECYWRLH"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
+    <!-- Maybe for the better SEO stuff I guess -->
+    <meta
+      name="description"
+      content="A simple data viewer and comparer for the L10N data of the mobile game Blue Archive."
+    />
+    <meta property="og:title" content="BA L10N Viewer" />
+    <meta property="og:description" content="A Blue Archive simple L10N viewer/comparer." />
+    <meta property="og:image" content="/assets/images/og_image.png" />
+    <meta property="og:url" content="https://ba-l10n.cnfast.top/" />
+    <meta name="twitter:card" content="Blue Archive L10N Viewer/Comparer" />
+    <meta name="twitter:title" content="BA L10N Viewer" />
+    <meta name="twitter:description" content="A Blue Archive simple L10N viewer/comparer." />
+    <meta name="twitter:image" content="/assets/images/og_image.png" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+    <!-- Google tag (gtag.js) (Google Analytics) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-JMTECYWRLH"></script>
+    <script>
+      window.dataLayer = window.dataLayer || []
+      function gtag() {
+        dataLayer.push(arguments)
+      }
+      gtag('js', new Date())
 
-  gtag('config', 'G-JMTECYWRLH');
-</script>
+      gtag('config', 'G-JMTECYWRLH')
+    </script>
 
-<!-- Microsoft Clarity -->
-<script type="text/javascript">
-  (function(c,l,a,r,i,t,y){
-    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-  })(window, document, "clarity", "script", "o48lol492b");
-</script>
-</body>
+    <!-- Microsoft Clarity -->
+    <script type="text/javascript">
+      ;(function (c, l, a, r, i, t, y) {
+        c[a] =
+          c[a] ||
+          function () {
+            ;(c[a].q = c[a].q || []).push(arguments)
+          }
+        t = l.createElement(r)
+        t.async = 1
+        t.src = 'https://www.clarity.ms/tag/' + i
+        y = l.getElementsByTagName(r)[0]
+        y.parentNode.insertBefore(t, y)
+      })(window, document, 'clarity', 'script', 'o48lol492b')
+    </script>
+  </body>
 </html>
