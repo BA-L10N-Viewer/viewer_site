@@ -56,6 +56,12 @@ const hasAnyMt = computed(() =>
   activeLangs.value.some((lang) => mtControl.langStatus[lang] === 'done')
 )
 
+const isOpenAiUnconfigured = computed(
+  () =>
+    setting.auto_i18n_service === 'openai' &&
+    (!setting.auto_i18n_openai_endpoint.trim() || !setting.auto_i18n_openai_model.trim())
+)
+
 const showLayoutControls = computed(
   () => props.showLayoutToggle && canUseParallelLayout.value && activeLangs.value.length > 1
 )
@@ -287,6 +293,23 @@ function toggleMtPopover(event: Event) {
             class="mt-popover-select"
             :disabled="isBusy"
           />
+        </div>
+
+        <div v-if="isOpenAiUnconfigured" class="mt-popover-warn">
+          <span class="pi pi-exclamation-triangle" aria-hidden="true" />
+          <span>{{ $t('comp-story-i18n-openai-unconfigured') }}</span>
+          <button
+            type="button"
+            class="mt-popover-warn-link"
+            @click="
+              () => {
+                mtPopover?.hide()
+                settingsDialogVisible = true
+              }
+            "
+          >
+            {{ $t('navi-3') }}
+          </button>
         </div>
 
         <div class="mt-popover-langs">
@@ -632,6 +655,36 @@ function toggleMtPopover(event: Event) {
 .mt-popover-select {
   flex: 1;
   min-width: 0;
+}
+
+.mt-popover-warn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent-red) 10%, var(--surface-muted));
+  border: 1px solid color-mix(in srgb, var(--accent-red) 30%, var(--border-color));
+  font-size: 0.75rem;
+  color: var(--text-strong);
+}
+
+.mt-popover-warn .pi {
+  flex: none;
+  color: var(--accent-red);
+}
+
+.mt-popover-warn-link {
+  margin-left: auto;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--p-primary-500);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
 }
 
 .mt-popover-langs {

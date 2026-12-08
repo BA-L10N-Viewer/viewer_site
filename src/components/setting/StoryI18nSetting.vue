@@ -8,18 +8,27 @@ import {
   NexonLangShortLabel,
   selectAutoTranslateService
 } from '@/tool/Constant'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useWindowSize } from '@vueuse/core'
 import { useI18nTlControl } from '@/stores/i18nTlControl'
 import { useI18n } from 'vue-i18n'
 import { activeLangs } from '@/tool/ConstantComputed'
 import type { NexonL10nDataLang } from '@/types/OutsourcedData'
+import {
+  detectApiTypeFromUrl,
+  normalizeEndpointUrl,
+  OpenAiTranslateInstance,
+  type LlmApiType,
+  type LlmReasoningEffort,
+  type OpenAiConnectionTestResult
+} from '@/tool/translate/OpenAiTranslate'
 
 import PvSelect from 'primevue/select'
 import PvDivider from 'primevue/divider'
 import PvButton from 'primevue/button'
 import PvSelectButton from 'primevue/selectbutton'
 import PvToggleSwitch from 'primevue/toggleswitch'
+import PvInputText from 'primevue/inputtext'
 
 const screenWidth = useWindowSize().width
 const isMobileWidth = computed(() => screenWidth.value <= MOBILE_WIDTH)
@@ -79,6 +88,87 @@ const mtDisplayOptions = [
   { label: 'comp-story-i18n-mt-display-both', value: false },
   { label: 'comp-story-i18n-mt-display-only', value: true }
 ] as const
+
+const openAiApiTypeOptions: { label: string; value: LlmApiType }[] = [
+  { label: 'comp-story-i18n-openai-api-type-openai', value: 'openai' },
+  { label: 'comp-story-i18n-openai-api-type-anthropic', value: 'anthropic' }
+]
+
+const openAiEffortOptions: { label: string; value: LlmReasoningEffort }[] = [
+  { label: 'comp-story-i18n-openai-effort-omit', value: 'omit' },
+  { label: 'comp-story-i18n-openai-effort-low', value: 'low' },
+  { label: 'comp-story-i18n-openai-effort-high', value: 'high' }
+]
+
+const showOpenAiKey = ref(false)
+const isTestingOpenAi = ref(false)
+const openAiTestResult = ref<OpenAiConnectionTestResult | null>(null)
+
+const resolvedOpenAiUrl = computed(() => {
+  const raw = setting.auto_i18n_openai_endpoint.trim()
+  if (!raw) return { url: '', error: false }
+  try {
+    return {
+      url: normalizeEndpointUrl(raw, setting.auto_i18n_openai_api_type),
+      error: false
+    }
+  } catch {
+    return { url: '', error: true }
+  }
+})
+
+const canTestOpenAi = computed(
+  () =>
+    Boolean(setting.auto_i18n_openai_endpoint.trim()) &&
+    !resolvedOpenAiUrl.value.error &&
+    Boolean(setting.auto_i18n_openai_model.trim())
+)
+
+watch(
+  () => [
+    setting.auto_i18n_openai_endpoint,
+    setting.auto_i18n_openai_api_key,
+    setting.auto_i18n_openai_model,
+    setting.auto_i18n_openai_api_type,
+    setting.auto_i18n_openai_reasoning_effort
+  ],
+  () => {
+    openAiTestResult.value = null
+  }
+)
+
+async function runOpenAiTest() {
+  if (isTestingOpenAi.value || !canTestOpenAi.value) return
+  isTestingOpenAi.value = true
+  openAiTestResult.value = null
+  try {
+    openAiTestResult.value = await OpenAiTranslateInstance.testConnection({
+      endpoint: setting.auto_i18n_openai_endpoint,
+      apiKey: setting.auto_i18n_openai_api_key,
+      model: setting.auto_i18n_openai_model,
+      apiType: setting.auto_i18n_openai_api_type,
+      reasoningEffort: setting.auto_i18n_openai_reasoning_effort
+    })
+  } finally {
+    isTestingOpenAi.value = false
+  }
+}
+
+const endpointBeforeEdit = ref(setting.auto_i18n_openai_endpoint)
+
+function onOpenAiEndpointFocus() {
+  endpointBeforeEdit.value = setting.auto_i18n_openai_endpoint
+}
+
+function onOpenAiEndpointFinished() {
+  if (setting.auto_i18n_openai_endpoint === endpointBeforeEdit.value) return
+  endpointBeforeEdit.value = setting.auto_i18n_openai_endpoint
+
+  const detected = detectApiTypeFromUrl(setting.auto_i18n_openai_endpoint)
+  if (detected) {
+    setting.auto_i18n_openai_api_type = detected
+  }
+}
 </script>
 
 <template>
@@ -317,6 +407,184 @@ const mtDisplayOptions = [
             :disabled="isBusy"
           />
         </div>
+
+        <div v-if="setting.auto_i18n_service === 'openai'" class="openai-config-box">
+          <div class="openai-field">
+            <label class="openai-field-label" for="openai-endpoint">
+              {{ $t('comp-story-i18n-openai-endpoint') }}
+            </label>
+            <PvInputText
+              id="openai-endpoint"
+              v-model="setting.auto_i18n_openai_endpoint"
+              type="url"
+              :placeholder="
+                setting.auto_i18n_openai_api_type === 'anthropic'
+                  ? $t('comp-story-i18n-openai-endpoint-placeholder-anthropic')
+                  : $t('comp-story-i18n-openai-endpoint-placeholder')
+              "
+              class="openai-input"
+              :invalid="resolvedOpenAiUrl.error"
+              :disabled="isBusy || isTestingOpenAi"
+              autocomplete="off"
+              spellcheck="false"
+              @focus="onOpenAiEndpointFocus"
+              @blur="onOpenAiEndpointFinished"
+              @change="onOpenAiEndpointFinished"
+            />
+            <span v-if="resolvedOpenAiUrl.error" class="openai-field-hint openai-field-error">
+              {{ $t('comp-story-i18n-openai-endpoint-invalid') }}
+            </span>
+            <span v-else-if="resolvedOpenAiUrl.url" class="openai-field-hint openai-resolved-url">
+              {{ $t('comp-story-i18n-openai-endpoint-resolved', { url: resolvedOpenAiUrl.url }) }}
+            </span>
+            <span v-else class="openai-field-hint">
+              {{
+                setting.auto_i18n_openai_api_type === 'anthropic'
+                  ? $t('comp-story-i18n-openai-endpoint-hint-anthropic')
+                  : $t('comp-story-i18n-openai-endpoint-hint')
+              }}
+            </span>
+          </div>
+
+          <div class="openai-field">
+            <label class="openai-field-label" for="openai-api-type">
+              {{ $t('comp-story-i18n-openai-api-type') }}
+            </label>
+            <PvSelect
+              input-id="openai-api-type"
+              v-model="setting.auto_i18n_openai_api_type"
+              :options="openAiApiTypeOptions"
+              :option-label="(item) => i18n.t(item.label)"
+              option-value="value"
+              class="openai-input"
+              :disabled="isBusy || isTestingOpenAi"
+            />
+          </div>
+
+          <div class="openai-field">
+            <label class="openai-field-label" for="openai-apikey">
+              {{ $t('comp-story-i18n-openai-apikey') }}
+            </label>
+            <div class="openai-key-wrap">
+              <PvInputText
+                id="openai-apikey"
+                v-model="setting.auto_i18n_openai_api_key"
+                :type="showOpenAiKey ? 'text' : 'password'"
+                :placeholder="$t('comp-story-i18n-openai-apikey-placeholder')"
+                class="openai-input"
+                :disabled="isBusy || isTestingOpenAi"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <PvButton
+                type="button"
+                severity="secondary"
+                outlined
+                size="small"
+                class="openai-key-toggle"
+                :aria-label="
+                  showOpenAiKey
+                    ? $t('comp-story-i18n-openai-apikey-hide')
+                    : $t('comp-story-i18n-openai-apikey-show')
+                "
+                @click="showOpenAiKey = !showOpenAiKey"
+              >
+                <span :class="showOpenAiKey ? 'pi pi-eye-slash' : 'pi pi-eye'" />
+              </PvButton>
+            </div>
+          </div>
+
+          <div class="openai-field">
+            <label class="openai-field-label" for="openai-model">
+              {{ $t('comp-story-i18n-openai-model') }}
+            </label>
+            <PvInputText
+              id="openai-model"
+              v-model="setting.auto_i18n_openai_model"
+              type="text"
+              :placeholder="
+                setting.auto_i18n_openai_api_type === 'anthropic'
+                  ? $t('comp-story-i18n-openai-model-placeholder-anthropic')
+                  : $t('comp-story-i18n-openai-model-placeholder')
+              "
+              class="openai-input"
+              :disabled="isBusy || isTestingOpenAi"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+
+          <div class="openai-field">
+            <label class="openai-field-label" for="openai-effort">
+              {{ $t('comp-story-i18n-openai-effort') }}
+            </label>
+            <PvSelect
+              input-id="openai-effort"
+              v-model="setting.auto_i18n_openai_reasoning_effort"
+              :options="openAiEffortOptions"
+              :option-label="(item) => i18n.t(item.label)"
+              option-value="value"
+              class="openai-input"
+              :disabled="isBusy || isTestingOpenAi"
+            />
+            <span class="openai-field-hint">
+              {{ $t('comp-story-i18n-openai-effort-hint') }}
+            </span>
+          </div>
+
+          <div class="openai-privacy-note">
+            <span class="pi pi-lock openai-privacy-icon" aria-hidden="true" />
+            <span>{{ $t('comp-story-i18n-openai-privacy-note') }}</span>
+          </div>
+
+          <div class="openai-test-row">
+            <PvButton
+              type="button"
+              severity="secondary"
+              outlined
+              size="small"
+              :loading="isTestingOpenAi"
+              :disabled="isBusy || isTestingOpenAi || !canTestOpenAi"
+              @click="runOpenAiTest"
+            >
+              <span v-if="!isTestingOpenAi" class="pi pi-bolt" />
+              <span>
+                {{
+                  isTestingOpenAi
+                    ? $t('comp-story-i18n-openai-testing')
+                    : $t('comp-story-i18n-openai-test-btn')
+                }}
+              </span>
+            </PvButton>
+
+            <span
+              v-if="openAiTestResult"
+              class="openai-test-result"
+              :class="openAiTestResult.ok ? 'is-ok' : 'is-fail'"
+            >
+              <span
+                :class="
+                  openAiTestResult.ok ? 'pi pi-check-circle' : 'pi pi-exclamation-circle'
+                "
+                aria-hidden="true"
+              />
+              <span v-if="openAiTestResult.ok">
+                {{
+                  $t('comp-story-i18n-openai-test-ok', {
+                    ms: openAiTestResult.latencyMs
+                  })
+                }}
+              </span>
+              <span v-else>
+                {{
+                  $t('comp-story-i18n-openai-test-fail', {
+                    error: openAiTestResult.message
+                  })
+                }}
+              </span>
+            </span>
+          </div>
+        </div>
         <div class="i18n-row">
           <span class="i18n-label">{{ $t('comp-story-i18n-select-2') }}</span>
           <PvSelect
@@ -424,6 +692,106 @@ const mtDisplayOptions = [
 .i18n-select {
   flex: 1;
   min-width: 0;
+}
+
+.openai-config-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--surface-muted);
+}
+
+.openai-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.openai-field-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-strong);
+}
+
+.openai-input {
+  width: 100%;
+  font-size: 0.875rem;
+}
+
+.openai-key-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.openai-key-wrap .openai-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.openai-key-toggle {
+  flex: none;
+  padding: 0.5rem 0.6rem;
+}
+
+.openai-field-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.openai-resolved-url {
+  word-break: break-all;
+}
+
+.openai-field-error {
+  color: var(--accent-red);
+}
+
+.openai-privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--p-primary-500) 8%, var(--surface-card));
+  border: 1px solid color-mix(in srgb, var(--p-primary-500) 25%, var(--border-color));
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.openai-privacy-icon {
+  flex: none;
+  margin-top: 0.1rem;
+  color: var(--p-primary-500);
+}
+
+.openai-test-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+.openai-test-result {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.openai-test-result.is-ok {
+  color: var(--accent-green);
+}
+
+.openai-test-result.is-fail {
+  color: var(--accent-red);
 }
 
 .lang-item-row {

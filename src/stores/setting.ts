@@ -8,6 +8,7 @@ import {
 import type { CharVoiceUiDataSource } from '@/types/CharVoiceComp'
 import { NexonL10nDataLang } from '@/types/OutsourcedData'
 import type { MtServiceName } from '@/tool/translate/MtDispatcher'
+import type { LlmApiType, LlmReasoningEffort } from '@/tool/translate/OpenAiTranslate'
 
 export type StoryDisplayLayout = 'stacked' | 'parallel'
 
@@ -54,6 +55,11 @@ export const useSetting = defineStore('setting', {
       auto_i18n_service: 'google' as MtServiceName,
       auto_i18n_lang: 'en',
       auto_i18n_showauto: false,
+      auto_i18n_openai_endpoint: '',
+      auto_i18n_openai_api_key: '',
+      auto_i18n_openai_model: '',
+      auto_i18n_openai_api_type: 'openai' as LlmApiType,
+      auto_i18n_openai_reasoning_effort: 'low' as LlmReasoningEffort,
 
       scenario_pagination_perPage: paginationScenarioControl.perPageDefault,
       scenario_display_mode: 1,
@@ -145,6 +151,31 @@ export const useSetting = defineStore('setting', {
         this.auto_i18n_lang = 'zh-CN'
       } else if (this.auto_i18n_lang === 'zh_TW') {
         this.auto_i18n_lang = 'zh-TW'
+      }
+      if (this.auto_i18n_service !== 'google' && this.auto_i18n_service !== 'openai') {
+        this.auto_i18n_service = 'google'
+      }
+      if (typeof this.auto_i18n_openai_endpoint !== 'string') {
+        this.auto_i18n_openai_endpoint = ''
+      }
+      if (typeof this.auto_i18n_openai_api_key !== 'string') {
+        this.auto_i18n_openai_api_key = ''
+      }
+      if (typeof this.auto_i18n_openai_model !== 'string') {
+        this.auto_i18n_openai_model = ''
+      }
+      if (
+        this.auto_i18n_openai_api_type !== 'openai' &&
+        this.auto_i18n_openai_api_type !== 'anthropic'
+      ) {
+        this.auto_i18n_openai_api_type = 'openai'
+      }
+      if (
+        this.auto_i18n_openai_reasoning_effort !== 'omit' &&
+        this.auto_i18n_openai_reasoning_effort !== 'low' &&
+        this.auto_i18n_openai_reasoning_effort !== 'high'
+      ) {
+        this.auto_i18n_openai_reasoning_effort = 'low'
       }
 
       // Clean up legacy properties that Pinia $patch may have attached from persisted JSON

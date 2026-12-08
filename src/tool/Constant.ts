@@ -52,7 +52,8 @@ export const NexonLangMap: Record<string, string> = {
 }
 
 export const selectAutoTranslateService: { value: MtServiceName; label: string }[] = [
-  { value: 'google', label: 'i18n-setting-google' }
+  { value: 'google', label: 'i18n-setting-google' },
+  { value: 'openai', label: 'i18n-setting-openai' }
   // { value: 'deepl', label: 'i18n-setting-deepl' } // disabled for rate limit
 ]
 
