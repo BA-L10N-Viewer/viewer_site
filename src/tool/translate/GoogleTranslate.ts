@@ -1,6 +1,5 @@
 import { BaseMtService, requestApi } from '@/tool/translate/MtUtils'
 import type { Nullable } from '@/types/CommonType'
-import { getIpCountryCodeSync } from '@/tool/ClientIp'
 
 type GoogleTranslateResponseSentence =
   | {
@@ -44,30 +43,17 @@ export const GoogleTranslateResponseBlank: GoogleTranslateResponse = {
 }
 
 class MtGoogleTranslate extends BaseMtService<GoogleTranslateResponse> {
-  public isCn: boolean
-
   constructor() {
-    const ipCountryCode = getIpCountryCodeSync()
-
-    if (ipCountryCode === 'CN') super('https://aws-gt-api.cnfast.top/', 10000)
-    else super('https://translate.googleapis.com', 5000)
-
-    this.isCn = ipCountryCode === 'CN'
+    super('https://translate.googleapis.com', 5000)
   }
 
   getUrl(inputLang: string, inputText: string, outputLang: string, withBaseurl: boolean): string {
-    let url: URL
-    if (this.isCn) {
-      url = new URL(`${withBaseurl ? this.baseurl : ''}`)
-      url.pathname = `dt=ss&sl=${inputLang}&tl=${outputLang}&q=${inputText}`
-    } else {
-      url = new URL(
-        `${withBaseurl ? this.baseurl : ''}/translate_a/single?client=gtx&dt=t&dt=bd&dj=1&dt=ex&dt=ld&dt=md&dt=qca&dt=rm&dt=ss`
-      )
-      url.searchParams.set('sl', inputLang)
-      url.searchParams.set('tl', outputLang)
-      url.searchParams.set('q', inputText)
-    }
+    const url = new URL(
+      `${withBaseurl ? this.baseurl : ''}/translate_a/single?client=gtx&dt=t&dt=bd&dj=1&dt=ex&dt=ld&dt=md&dt=qca&dt=rm&dt=ss`
+    )
+    url.searchParams.set('sl', inputLang)
+    url.searchParams.set('tl', outputLang)
+    url.searchParams.set('q', inputText)
 
     return url.toString()
   }
