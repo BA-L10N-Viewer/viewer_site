@@ -53,7 +53,8 @@ export type ScenarioRelatedStoryData = {
 export function inferScenarioTypeById(scenarioId: number | string): ScenarioParentDataType {
   const temp = String(scenarioId)
   if (temp.length === 8 || temp.length === 11) {
-    if (temp.startsWith('900')) return 'main'
+    // 900xxxxx (exDecagrammaton) and 901xxxxx (exLorePursuit) are both main-story arcs
+    if (temp.startsWith('900') || temp.startsWith('901')) return 'main'
     else if (temp.length === 8 && temp.startsWith('700')) return 'main'
     else return 'event'
   } else if (temp.length === 7) return 'bond'

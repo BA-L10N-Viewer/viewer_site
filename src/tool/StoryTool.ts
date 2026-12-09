@@ -187,7 +187,9 @@ export function getScenarioExtraDataById(scenarioId: number | string) {
 
   if (type1 === 'main') {
     if (temp.length === 8) {
-      if (temp.startsWith('90000'))
+      // exDecagrammaton (900) and exLorePursuit (901) arcs: the episode number
+      // is defined by the related manifest, not decodable from the ID digits
+      if (temp.startsWith('900') || temp.startsWith('901'))
         actualPos =
           dataRelatedScenario['main'][temp]?.[1] + 1 ??
           dataRelatedScenario['event'][temp]?.[1] + 1 ??
@@ -199,7 +201,10 @@ export function getScenarioExtraDataById(scenarioId: number | string) {
     } else {
       const type2 = inferScenarioMainCategoryById(scenarioId)
       if (type2 === 'main') {
-        if (!temp.startsWith('1100')) {
+        // 12-digit exLorePursuit IDs (e.g. 901010400105) also read from the manifest
+        if (temp.startsWith('901')) {
+          actualPos = dataRelatedScenario['main'][temp]?.[1] + 1 ?? -1
+        } else if (!temp.startsWith('1100')) {
           actualPos = temp.length === 6 ? Number(temp.slice(3, 5)) : Number(temp.slice(2, 4))
           isAfterBattle = temp.slice(-1) === '5'
         } else {
