@@ -30,6 +30,11 @@ const props = defineProps({
   showMt: {
     type: Boolean,
     default: true
+  },
+  /* disable the MT button when the page has nothing selectable to translate */
+  mtDisabled: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -225,6 +230,7 @@ function toggleMtPopover(event: Event) {
         outlined
         size="small"
         class="toolbar-btn"
+        :disabled="mtDisabled && !isBusy"
         :aria-label="$t('comp-lang-toolbar-mt')"
         v-tooltip.bottom="$t('comp-lang-toolbar-mt')"
         @click="toggleMtPopover"

@@ -749,7 +749,7 @@ watch(
       <p class="search-hero-sub">{{ $t('search-story-subtitle') }}</p>
     </header>
 
-    <LangToolbar :show-layout-toggle="false" :show-mt="true" />
+    <LangToolbar :show-layout-toggle="false" :show-mt="true" :mt-disabled="!hasSelectedTarget" />
 
     <!-- Category Pills + Filter Card (with embedded Volume / Chapter / Event metadata) -->
     <section class="search-filter-card surface">
