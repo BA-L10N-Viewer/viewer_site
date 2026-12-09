@@ -16,7 +16,7 @@
   "dependencies": {
     "@primevue/forms": "4.2.1",
     "@primevue/themes": "4.2.1",
-    "@sentry/vite-plugin": "^2.22.6",
+    "@sentry/vite-plugin": "^11.24.0",
     "@sentry/vue": "^8.40.0",
     "@vueuse/core": "^10.11.0",
     "axios": "^1.7.7",
@@ -30,8 +30,28 @@
     "seedrandom": "^3.0.5",
     "tailwindcss-primeui": "^0.3.4",
     "vue": "^3.4.29",
-    "vue-i18n": "^9.13.1",
+    "vue-i18n": "^11.4.27",
     "vue-router": "^4.3.3"
+  },
+  "overrides": {
+    "flat-cache": {
+      "rimraf": "^6.1.4"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.12"
+    },
+    "npm-run-all2": {
+      "minimatch": "^11.0.12"
+    },
+    "unplugin-auto-import": {
+      "minimatch": "^11.0.12"
+    },
+    "unplugin-vue-components": {
+      "minimatch": "^11.0.12"
+    },
+    "@vue/language-core": {
+      "minimatch": "^11.0.12"
+    }
   },
   "devDependencies": {
     "@rushstack/eslint-patch": "^1.8.0",
@@ -56,8 +76,12 @@
     "unplugin-auto-import": "^0.18.3",
     "unplugin-icons": "^0.19.3",
     "unplugin-vue-components": "^0.27.4",
-    "vite": "^5.3.1",
+    "vite": "^6.4.6",
     "vite-plugin-vue-devtools": "^7.3.1",
     "vue-tsc": "^2.0.21"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "vue-demi@0.14.8": true
   }
 }
