@@ -81,8 +81,6 @@ const hasCustomColor = computed(
   () => Boolean(props.primaryColor) && props.primaryColor !== 'var(--dialogue-text-default)'
 )
 
-const mtChipLabel = computed(() => `MT·${setting.auto_i18n_lang.toUpperCase()}`)
-
 interface RenderedEntry {
   lang: SchaleDbL10nDataLang
   uiLang: string
@@ -209,19 +207,14 @@ const customColorStyle = computed<Record<string, string> | undefined>(() => {
           >—</span>
         </div>
 
-        <div v-if="entry.hasMt" class="ml-mt-line">
+        <div v-if="entry.hasMt" class="ml-mt-line" :class="{ 'ml-mt-only': !entry.showOriginal }">
           <span
             class="ml-mt-text"
             :lang="toBcp47Lang(setting.auto_i18n_lang)"
             :style="!entry.showOriginal ? customColorStyle : undefined"
             v-html="entry.mtHtml"
           /><span class="ml-mt-tags">
-            <span
-              v-if="!entry.showOriginal && entry.showChip"
-              class="ml-chip"
-              :title="entry.fullLabel"
-            >{{ entry.shortLabel }}</span>
-            <span class="ml-chip ml-chip-mt">{{ mtChipLabel }}</span>
+            <span class="ml-chip ml-chip-mt" :title="entry.fullLabel">MT-{{ entry.shortLabel }}</span>
           </span>
         </div>
       </div>
@@ -347,6 +340,11 @@ const customColorStyle = computed<Record<string, string> | undefined>(() => {
   line-height: 1.55;
   color: var(--text-color);
   word-break: break-word;
+}
+
+/* Only-ML mode: MT text shown without its original gets full size */
+.ml-mt-line.ml-mt-only {
+  font-size: 1rem;
 }
 
 .ml-align-right .ml-mt-line {
