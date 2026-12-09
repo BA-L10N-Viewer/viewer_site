@@ -77,11 +77,13 @@ const dataSelectMainCurrIndex2 = ref<HTMLOptionData[]>([])
 const dataSelectMainCurrStory = ref<StoryListItem[]>([])
 const dataSelectMainCurrLoaded = ref(false)
 
-/* SELECTION */
+/* SELECTION — one per story type, so switching types keeps every type's filter */
 const selectEventName = ref('')
 const selectBondChar = ref('')
 const selectMainVolume = ref('')
 const selectMainChapter = ref('')
+const selectSideChapter = ref('')
+const selectShortChapter = ref('')
 
 /* volume/chapter metadata */
 const selectMainVolumeMetadata = computed<ChapterMetadata | null>(() => {
@@ -94,17 +96,31 @@ const selectMainVolumeMetadata = computed<ChapterMetadata | null>(() => {
   }
 })
 
+/* side/short share one dropdown; each type keeps its own chapter selection */
+const selectOtherChapter = computed<string>({
+  get: () => {
+    if (selectType.value === 'side') return selectSideChapter.value
+    if (selectType.value === 'short') return selectShortChapter.value
+    return ''
+  },
+  set: (newValue) => {
+    if (selectType.value === 'side') selectSideChapter.value = newValue
+    else if (selectType.value === 'short') selectShortChapter.value = newValue
+  }
+})
+
 const selectMainChapterMetadata = computed<ChapterMetadata | null>(() => {
-  if (selectMainChapter.value === '') return null
   const currType = selectType.value
   if (currType === 'side' || currType === 'short' || currType === 'other') {
-    const data = dataMainIndexManifest[currType][Number(selectMainChapter.value)]
+    if (selectOtherChapter.value === '') return null
+    const data = dataMainIndexManifest[currType][Number(selectOtherChapter.value)]
     if (!data) return null
     return {
       name: dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[data.name]],
       desc: dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[data.desc]]
     }
   } else if (currType === 'main') {
+    if (selectMainChapter.value === '') return null
     const vol = dataMainIndexManifest['main'][Number(selectMainVolume.value)]
     const data = vol?.data?.[Number(selectMainChapter.value)]
     if (!data) return null
@@ -246,15 +262,6 @@ function loadEventData() {
   dataSelectEventLoaded.value = true
 }
 
-function clearMainData() {
-  dataSelectMainCurrIndex1.value = []
-  dataSelectMainCurrIndex2.value = []
-  selectMainVolume.value = ''
-  selectMainChapter.value = ''
-  dataSelectMainCurrStory.value = []
-  dataSelectMainCurrLoaded.value = false
-}
-
 function loadMainMainData1() {
   const data = dataMainIndexManifest['main']
   dataSelectMainCurrIndex1.value = data.map((entry, idx) => ({
@@ -300,12 +307,9 @@ function loadMainMainDataStory() {
 }
 
 function loadMainOtherData() {
-  if (!cacheRecoveryMultiStage.value) {
-    clearMainData()
-  }
   const data = dataMainIndexManifest[
     selectType.value as optionsStoryTypeMain
-  ] as IndexManifestScenarioChildEntry[]
+  ] as IndexManifestScenarioChildEntry[] | undefined
   if (!Array.isArray(data)) return
   dataSelectMainCurrIndex2.value = data.map((entry, idx) => ({
     label: `${String(idx + 1).padStart(2, '0')}: ${getNexonL10nDataFlattened(dataI18nStoryXxhashToL10n[dataMainI18nKeyToXxhash[entry.name]], activeLangs.value, '/')}`,
@@ -315,9 +319,11 @@ function loadMainOtherData() {
 }
 
 function loadMainOtherDataStory() {
-  const data = dataMainIndexManifest[selectType.value as optionsStoryTypeMain][
-    Number(selectMainChapter.value)
-  ]?.data
+  const data = (
+    dataMainIndexManifest[selectType.value as optionsStoryTypeMain] as
+      | IndexManifestScenarioChildEntry[]
+      | undefined
+  )?.[Number(selectOtherChapter.value)]?.data
   if (!Array.isArray(data)) {
     dataSelectMainCurrStory.value = []
     return
@@ -445,7 +451,9 @@ async function updateMtData(baselang: NexonL10nDataLangOfUi) {
         )
       }
     }
-    if (selectMainChapter.value !== '') {
+    const activeChapter =
+      selectType.value === 'main' ? selectMainChapter.value : selectOtherChapter.value
+    if (activeChapter !== '') {
       const MD = selectMainChapterMetadata.value
       if (MD) {
         asyncPool.addTask(
@@ -517,7 +525,7 @@ const hasSelectedTarget = computed(() => {
   if (selectType.value === 'event') return selectEventName.value !== ''
   if (selectType.value === 'bond') return selectBondChar.value !== ''
   if (selectType.value === 'main') return selectMainChapter.value !== ''
-  if (selectType.value !== '') return selectMainChapter.value !== ''
+  if (selectType.value !== '') return selectOtherChapter.value !== ''
   return false
 })
 
@@ -580,14 +588,39 @@ watch(
   () => selectType.value,
   (newValue) => {
     episodeFilter.value = ''
-    if (!cacheRecoveryMultiStage.value) {
-      clearMainData()
-      dataSelectMainCurrLoaded.value = false
-    }
+    /* Keep every type's own selection; only rebuild the dropdown/story data
+       of the type being entered from its saved selection. */
     if (newValue === 'main') {
+      dataSelectMainCurrLoaded.value = false
       loadMainMainData1()
+      if (selectMainVolume.value !== '') {
+        loadMainMainData2()
+        if (selectMainChapter.value !== '') {
+          loadMainMainDataStory()
+          dataMtFunc.resetMainChapter(dataSelectMainCurrStory.value.length)
+        } else {
+          dataSelectMainCurrStory.value = []
+          dataMtFunc.resetMainChapter()
+        }
+        dataMtFunc.resetMainVolume()
+      } else {
+        dataSelectMainCurrIndex2.value = []
+        dataSelectMainCurrStory.value = []
+        dataMtFunc.resetMainVolume()
+        dataMtFunc.resetMainChapter()
+      }
+      dataSelectMainCurrLoaded.value = true
     } else if (newValue !== '' && newValue !== 'event' && newValue !== 'bond') {
+      dataSelectMainCurrLoaded.value = false
       loadMainOtherData()
+      if (selectOtherChapter.value !== '') {
+        loadMainOtherDataStory()
+        dataMtFunc.resetMainChapter(dataSelectMainCurrStory.value.length)
+      } else {
+        dataSelectMainCurrStory.value = []
+        dataMtFunc.resetMainChapter()
+      }
+      dataSelectMainCurrLoaded.value = true
     }
   }
 )
@@ -630,23 +663,34 @@ watch(
   }
 )
 
+function onMainFamilyChapterChange(newValue: string) {
+  episodeFilter.value = ''
+  dataSelectMainCurrLoaded.value = false
+  if (newValue !== '') {
+    if (selectType.value === 'main') loadMainMainDataStory()
+    else loadMainOtherDataStory()
+    cacheRecoveryMultiStage.value = false
+    dataMtFunc.resetMainChapter(dataSelectMainCurrStory.value.length)
+  } else {
+    dataSelectMainCurrStory.value = []
+    dataMtFunc.resetMainChapter()
+  }
+  dataSelectMainCurrLoaded.value = true
+}
+
+watch(() => selectMainChapter.value, onMainFamilyChapterChange)
+
 watch(
-  () => selectMainChapter.value,
+  () => selectSideChapter.value,
   (newValue) => {
-    episodeFilter.value = ''
-    dataSelectMainCurrLoaded.value = false
-    if (newValue !== '') {
-      if (selectType.value === 'main') loadMainMainDataStory()
-      else {
-        loadMainOtherDataStory()
-        cacheRecoveryMultiStage.value = false
-      }
-      dataMtFunc.resetMainChapter(dataSelectMainCurrStory.value.length)
-    } else {
-      dataSelectMainCurrStory.value = []
-      dataMtFunc.resetMainChapter()
-    }
-    dataSelectMainCurrLoaded.value = true
+    if (selectType.value === 'side') onMainFamilyChapterChange(newValue)
+  }
+)
+
+watch(
+  () => selectShortChapter.value,
+  (newValue) => {
+    if (selectType.value === 'short') onMainFamilyChapterChange(newValue)
   }
 )
 
@@ -654,7 +698,12 @@ onMounted(async () => {
   await loadAllData()
   loadEventData()
   loadBondData()
-  if (searchCache.n_selectMainVolume !== '' || searchCache.n_selectMainChapter !== '') {
+  if (
+    searchCache.n_selectMainVolume !== '' ||
+    searchCache.n_selectMainChapter !== '' ||
+    searchCache.n_selectSideChapter !== '' ||
+    searchCache.n_selectShortChapter !== ''
+  ) {
     cacheRecoveryMultiStage.value = true
   }
   selectType.value = searchCache.n_selectType
@@ -662,6 +711,8 @@ onMounted(async () => {
   selectBondChar.value = searchCache.n_selectBondChar
   selectMainVolume.value = searchCache.n_selectMainVolume
   selectMainChapter.value = searchCache.n_selectMainChapter
+  selectSideChapter.value = searchCache.n_selectSideChapter
+  selectShortChapter.value = searchCache.n_selectShortChapter
 })
 
 watch(
@@ -670,16 +721,20 @@ watch(
     selectEventName.value,
     selectBondChar.value,
     selectMainVolume.value,
-    selectMainChapter.value
+    selectMainChapter.value,
+    selectSideChapter.value,
+    selectShortChapter.value
   ],
   () => {
-    searchCache.setNormalSearchVars(
-      selectType.value,
-      selectEventName.value,
-      selectBondChar.value,
-      selectMainVolume.value,
-      selectMainChapter.value
-    )
+    searchCache.setNormalSearchVars({
+      selectType: selectType.value,
+      selectEventName: selectEventName.value,
+      selectBondChar: selectBondChar.value,
+      selectMainVolume: selectMainVolume.value,
+      selectMainChapter: selectMainChapter.value,
+      selectSideChapter: selectSideChapter.value,
+      selectShortChapter: selectShortChapter.value
+    })
   }
 )
 </script>
@@ -802,7 +857,7 @@ watch(
         <div class="filter-field">
           <label class="filter-label">{{ $t('comp-search-scenario-select-6') }}</label>
           <PvSelect
-            v-model="selectMainChapter"
+            v-model="selectOtherChapter"
             filter
             :placeholder="i18n.t('comp-search-select-placeholder')"
             :options="dataSelectMainCurrIndex2"
