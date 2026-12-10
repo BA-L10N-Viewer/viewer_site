@@ -1,5 +1,6 @@
 import type { NexonL10nDataLang } from '@/types/OutsourcedData'
 import type { MtCommand, MtTaskAction } from '@/stores/i18nTlControl'
+import { clearMtTranslationCache } from '@/tool/translate/MtCache'
 import { MAX_RETRY_DEPTH } from '@/tool/HttpRequest'
 import type { InjectionKey, Ref } from 'vue'
 import type { MlForMomotalk, MlForScenario } from '@/types/MachineTranslation'
@@ -15,6 +16,7 @@ export async function mtCommandWatchCallback(
     if (command.action === 'translate') {
       await funcUpdate(command.lang)
     } else if (command.action === 'clear') {
+      clearMtTranslationCache()
       funcClear(command.lang)
     }
   } finally {
