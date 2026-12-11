@@ -71,7 +71,7 @@ const CONTENT_BY_LANG: Record<SiteUiLang, PageContent> = {
     copiedStepsForAiBtn: 'Copied',
     aiAgentPrompt: [
       'Download the latest BA L10N Viewer JSON data archive by following these steps:',
-      '1. Fetch https://ba-l10n.cnfast.top/data/MODIFIED.txt to get the last modified Unix timestamp.',
+      '1. Fetch https://ba-l10n-r2.cnfast.top/data/MODIFIED.txt to get the last modified Unix timestamp.',
       '2. Apply Math.floor() to the timestamp (round down to an integer).',
       '3. Construct the download URL: https://ba-l10n-r2.cnfast.top/data/ALL_DATA_JSON_{step2_value}.7z and download the .7z archive.',
       "Note: If you can't download the .7z file just yet, it might indicate a cache issue; in that case, wait for at least 3 minutes before retrying."
@@ -108,7 +108,7 @@ const CONTENT_BY_LANG: Record<SiteUiLang, PageContent> = {
     copiedStepsForAiBtn: '已复制',
     aiAgentPrompt: [
       '请按以下步骤下载最新的 BA L10N Viewer JSON 数据包：',
-      '1. 访问 https://ba-l10n.cnfast.top/data/MODIFIED.txt 获取最后修改时间戳。',
+      '1. 访问 https://ba-l10n-r2.cnfast.top/data/MODIFIED.txt 获取最后修改时间戳。',
       '2. 对时间戳执行 Math.floor() 向下取整为整数。',
       '3. 拼接下载 URL：https://ba-l10n-r2.cnfast.top/data/ALL_DATA_JSON_{第二步的值}.7z 并下载该 .7z 压缩包。',
       '提示：如果暂时无法下载 .7z 文件，可能是缓存问题所致；请等待至少 3 分钟后再重试。'
@@ -145,7 +145,7 @@ const CONTENT_BY_LANG: Record<SiteUiLang, PageContent> = {
     copiedStepsForAiBtn: '已複製',
     aiAgentPrompt: [
       '請依下列步驟下載最新的 BA L10N Viewer JSON 資料包：',
-      '1. 造訪 https://ba-l10n.cnfast.top/data/MODIFIED.txt 取得最後修改時間戳。',
+      '1. 造訪 https://ba-l10n-r2.cnfast.top/data/MODIFIED.txt 取得最後修改時間戳。',
       '2. 對時間戳執行 Math.floor() 無條件捨去為整數。',
       '3. 組合下載 URL：https://ba-l10n-r2.cnfast.top/data/ALL_DATA_JSON_{第二步的值}.7z 並下載該 .7z 壓縮檔。',
       '提示：如果暫時無法下載 .7z 檔案，可能是快取問題所致；請等待至少 3 分鐘後再重試。'
@@ -153,7 +153,7 @@ const CONTENT_BY_LANG: Record<SiteUiLang, PageContent> = {
   }
 }
 
-const MODIFIED_URL = 'https://ba-l10n.cnfast.top/data/MODIFIED.txt'
+const MODIFIED_URL = 'https://ba-l10n-r2.cnfast.top/data/MODIFIED.txt'
 const ARCHIVE_URL_PREFIX = 'https://ba-l10n-r2.cnfast.top/data/ALL_DATA_JSON_'
 const ARCHIVE_URL_SUFFIX = '.7z'
 
@@ -177,10 +177,24 @@ const downloadUrl = computed(() =>
     : ''
 )
 
+const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+
+function formatUtcOffset(date: Date): string {
+  const offsetMinutes = -date.getTimezoneOffset()
+  const sign = offsetMinutes >= 0 ? '+' : '-'
+  const absMinutes = Math.abs(offsetMinutes)
+  const hours = String(Math.floor(absMinutes / 60)).padStart(2, '0')
+  const minutes = String(absMinutes % 60).padStart(2, '0')
+  return `UTC${sign}${hours}:${minutes}`
+}
+
 const formattedUpdateTime = computed(() => {
   const num = Number(rawTimestampText.value)
   if (!rawTimestampText.value || !Number.isFinite(num) || num <= 0) return '—'
-  return formatDate(new Date(num * 1000), 'local')
+  const date = new Date(num * 1000)
+  const localStr = formatDate(date, 'local')
+  const offset = formatUtcOffset(date)
+  return browserTimeZone ? `${localStr} (${browserTimeZone}, ${offset})` : `${localStr} (${offset})`
 })
 
 async function fetchLatestTimestamp() {
