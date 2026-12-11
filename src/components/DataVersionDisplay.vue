@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { formatDate } from '@/tool/Utils'
 import { getStaticCdnBasepath, httpGetAsync } from '@/tool/HttpRequest'
 
+const router = useRouter()
+
 const dataUpdateTime = ref<number | null>(null)
+const dataUpdateRawTimestamp = ref('')
 const siteUpdatedTime = ref<number | null>(null)
 const siteCommitHash = ref('')
 
@@ -31,6 +35,7 @@ onMounted(async () => {
       const text = (await httpGetAsync(`/data/MODIFIED.txt`)).trim()
       const num = Number(text)
       if (text && Number.isFinite(num) && num > 0) {
+        dataUpdateRawTimestamp.value = text
         dataUpdateTime.value = num * 1000
       }
     })(),
@@ -52,7 +57,13 @@ onMounted(async () => {
 
 <template>
   <template v-if="verbose">
-    <p>{{ $t('comp-data-version-data') }} - {{ dataUpdateTimeString }}</p>
+    <p>
+      {{ $t('comp-data-version-data') }} - {{ dataUpdateTimeString }}
+      <template v-if="dataUpdateRawTimestamp">
+        (<span @dblclick="router.push('/asset_download')">{{ dataUpdateRawTimestamp }}</span
+        >)
+      </template>
+    </p>
     <p>
       {{ $t('comp-data-version-site') }} - {{ siteUpdatedTimeString }}
       <template v-if="siteCommitHash">
