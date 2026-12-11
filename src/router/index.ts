@@ -20,6 +20,11 @@ const router = createRouter({
       component: () => import('@/views/SearchCharacterView.vue')
     },
     {
+      path: '/asset_download',
+      name: 'asset_download',
+      component: () => import('@/views/AssetDownloadView.vue')
+    },
+    {
       path: '/about',
       name: 'about',
       component: () => import('../views/AboutView.vue')

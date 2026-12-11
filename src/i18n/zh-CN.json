@@ -14,6 +14,7 @@
   "navi-1": "搜索",
   "navi-1-1": "高级搜索",
   "navi-1-2": "人物搜索",
+  "navi-1-3": "资源下载",
   "navi-2": "关于",
   "navi-2-1": "关于此项目",
   "navi-2-2": "为何有此项目",
@@ -262,6 +263,7 @@
   "app-title-full-whybalv": "为什么有这个项目",
   "app-title-full-search-advanced": "高级搜索",
   "app-title-full-search-char": "人物搜索",
+  "app-title-full-asset-download": "资源下载",
   "app-title-full-misakiii": "美咲啊啊啊！",
 
   "footer-details": "详情",

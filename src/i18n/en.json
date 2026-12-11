@@ -14,6 +14,7 @@
   "navi-1": "Search",
   "navi-1-1": "Advanced Search",
   "navi-1-2": "Character Search",
+  "navi-1-3": "Asset Download",
   "navi-2": "About",
   "navi-2-1": "About BALV",
   "navi-2-2": "Why BALV",
@@ -262,6 +263,7 @@
   "app-title-full-whybalv": "Why BALV",
   "app-title-full-search-advanced": "Advanced Search",
   "app-title-full-search-char": "Character Search",
+  "app-title-full-asset-download": "Asset Download",
   "app-title-full-misakiii": "Misakiii!",
 
   "footer-details": "Details",

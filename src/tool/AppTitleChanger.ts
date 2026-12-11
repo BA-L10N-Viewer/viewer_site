@@ -12,6 +12,7 @@ export type AppPageCategory =
   | 'whybalv'
   | 'search_advanced'
   | 'search_char'
+  | 'asset_download'
   | 'misakiii'
 
 export const AppPageCategory = [
@@ -25,6 +26,7 @@ export const AppPageCategory = [
   'whybalv',
   'search_advanced',
   'search_char',
+  'asset_download',
   'misakiii'
 ]
 
@@ -39,6 +41,7 @@ export const AppPageCategoryToI18nCode: Record<AppPageCategory, string> = {
   whybalv: 'app-title-full-whybalv',
   search_advanced: 'app-title-full-search-advanced',
   search_char: 'app-title-full-search-char',
+  asset_download: 'app-title-full-asset-download',
   misakiii: 'app-title-full-misakiii'
 }
 

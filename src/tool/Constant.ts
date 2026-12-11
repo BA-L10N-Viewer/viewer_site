@@ -208,6 +208,11 @@ export const menubarValue = [
         label: 'navi-1-2',
         icon: 'pi pi-user',
         route: '/search/character'
+      },
+      {
+        label: 'navi-1-3',
+        icon: 'pi pi-download',
+        route: '/asset_download'
       }
     ]
   },
